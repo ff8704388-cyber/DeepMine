@@ -1,0 +1,443 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DeepMine — Telegram Mini App Đào Mỏ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090b12;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      user-select: none;
+    }
+    .tma-shell {
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #111524 0%, #0b0e18 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.06);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      position: relative;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    .btn-press {
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    .btn-press:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 22px rgba(245, 158, 11, 0.7); }
+    }
+    .glow-gold {
+      animation: pulse-glow 2s infinite;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="tma-shell">
+    <!-- Top Telegram-style Header -->
+    <header class="px-4 pt-3 pb-2.5 border-b border-white/10 bg-[#131829]/90 sticky top-0 z-20">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-lg font-bold shadow-md">
+            ⛏️
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-sm text-white">@tho_mo_pro</span>
+              <span id="badge-prestige" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">x1</span>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <span id="stratum-name" class="text-amber-400 font-medium">Tầng Đất Mặt</span>
+              <span>•</span>
+              <span id="depth-display">0 m</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-sound" type="button" class="btn-press w-8 h-8 rounded-lg glass-card flex items-center justify-center text-sm" title="Bật/Tắt âm thanh">
+            🔊
+          </button>
+          <button id="btn-reset-open" type="button" class="btn-press w-8 h-8 rounded-lg glass-card flex items-center justify-center text-xs text-slate-300" title="Cài lại game">
+            ↺
+          </button>
+        </div>
+      </div>
+
+      <!-- Currency & Energy Row -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="glass-card rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-xs text-slate-400">Xu</span>
+          <span id="hud-gold" class="text-sm font-bold text-amber-400">0</span>
+        </div>
+        <div class="glass-card rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-xs text-slate-400">Đá quý</span>
+          <span id="hud-gems" class="text-sm font-bold text-cyan-400">0</span>
+        </div>
+        <div class="glass-card rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+          <span class="text-xs text-slate-400">Thể lực</span>
+          <span id="hud-energy" class="text-sm font-bold text-emerald-400">10/10</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto pb-24">
+      <!-- TAB 1: MINE -->
+      <section id="tab-mine" class="p-3 space-y-3">
+        <!-- Interactive Mining Canvas -->
+        <div class="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0b0d14] shadow-xl">
+          <div id="canvas-wrap" class="w-full h-72 relative cursor-pointer">
+            <canvas id="mine-canvas" class="block w-full h-full"></canvas>
+            <!-- Rush Minigame Overlay Banner -->
+            <div id="rush-banner" class="hidden absolute top-2.5 left-2.5 right-2.5 bg-cyan-950/90 border border-cyan-400/50 rounded-xl px-3 py-2 flex items-center justify-between backdrop-blur-sm pointer-events-none">
+              <div class="flex items-center gap-2">
+                <span class="text-base">💎</span>
+                <div>
+                  <div class="text-xs font-bold text-cyan-300">SĂN QUẶNG HIẾM!</div>
+                  <div class="text-[10px] text-cyan-100/80">Chạm nhanh vào quặng rơi, né bom 💣</div>
+                </div>
+              </div>
+              <div id="rush-timer" class="text-base font-extrabold text-white bg-cyan-600/60 px-2.5 py-0.5 rounded-lg">25s</div>
+            </div>
+          </div>
+
+          <!-- Depth Progress Bar -->
+          <div class="px-3 py-2 bg-[#121626] border-t border-white/10">
+            <div class="flex items-center justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Tiến độ phá tầng</span>
+              <span id="layer-progress-text" class="text-amber-300 font-semibold">0 / 100 HP</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="layer-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Storage & Harvest Card -->
+        <div class="glass-card rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs text-slate-400">Kho chứa quặng (<span id="auto-rate-text">+2/giây</span>)</div>
+              <div class="text-sm font-bold text-white mt-0.5">
+                <span id="storage-current">0</span> / <span id="storage-max">50</span> quặng
+                <span class="text-xs font-normal text-amber-400 ml-1">(≈ <span id="storage-value">0</span> Xu)</span>
+              </div>
+            </div>
+            <button id="btn-harvest" type="button" class="btn-press px-4 py-2 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg disabled:opacity-40">
+              Thu hoạch
+            </button>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="storage-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Action Row: Minigame & Energy Refill -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-start-rush" type="button" class="btn-press glass-card rounded-2xl p-3 text-left hover:bg-white/10 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-lg">💎</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">-3 Thể lực</span>
+            </div>
+            <div class="text-xs font-bold text-white">Săn Quặng 25s</div>
+            <div class="text-[11px] text-slate-400">Chạm quặng kiếm Đá quý</div>
+          </button>
+
+          <button id="btn-refill-energy" type="button" class="btn-press glass-card rounded-2xl p-3 text-left hover:bg-white/10 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-lg">⚡</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">1 Đá quý</span>
+            </div>
+            <div class="text-xs font-bold text-white">Hồi Thể Lực</div>
+            <div class="text-[11px] text-slate-400">Đầy ngay 10/10 Thể lực</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: UPGRADES -->
+      <section id="tab-upgrades" class="hidden p-3 space-y-2.5">
+        <div class="glass-card rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-bold text-white">Xưởng Nâng Cấp</div>
+            <div class="text-xs text-slate-400">Dùng Xu để tăng tốc độ đào và sức chứa</div>
+          </div>
+          <span class="text-xl">🛠️</span>
+        </div>
+
+        <div id="upgrades-list" class="space-y-2.5"></div>
+
+        <!-- Prestige Card -->
+        <div class="glass-card rounded-2xl p-3.5 border border-amber-500/30 bg-gradient-to-br from-amber-500/10 to-transparent space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-amber-300">Chuyển Khu Mỏ Mới (Tái sinh)</div>
+              <div class="text-xs text-slate-300">Đạt độ sâu 50m để nhận hệ số nhân thu nhập vĩnh viễn +1x</div>
+            </div>
+            <span class="text-2xl">🚀</span>
+          </div>
+          <button id="btn-prestige" type="button" class="btn-press w-full py-2.5 rounded-xl font-bold text-xs bg-amber-500 text-slate-950 disabled:opacity-40">
+            Cần đạt 50m (Hiện tại: 0m)
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 3: SQUAD / GROUP BOSS -->
+      <section id="tab-squad" class="hidden p-3 space-y-3">
+        <div class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-purple-300 bg-purple-500/20 px-2 py-0.5 rounded-full">Nhóm Telegram</span>
+              <h2 class="text-base font-bold text-white mt-1">Boss: Tảng Đá Cổ Đại</h2>
+              <p class="text-xs text-slate-400">Cả nhóm cùng đập đá để mở rương kho báu chung</p>
+            </div>
+            <div class="text-4xl">🪨</div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">Máu Boss</span>
+              <span id="boss-hp-text" class="font-bold text-rose-400">1,000 / 1,000</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+              <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-200" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <button id="btn-hit-boss" type="button" class="btn-press w-full py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-lg">
+            Đập Boss (-2 Thể lực • Gây <span id="boss-dmg-preview">50</span> DMG)
+          </button>
+        </div>
+
+        <!-- Simulated Group Leaderboard -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Bảng xếp hạng nhóm</div>
+            <span class="text-[11px] text-slate-400">Phần thưởng: +250 Xu, +3 💎</span>
+          </div>
+          <div id="squad-leaderboard" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (Telegram Mini App Style) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] bg-[#131829]/95 border-t border-white/10 backdrop-blur-md px-3 py-2 grid grid-cols-3 gap-2 z-30">
+      <button type="button" data-tab="mine" class="nav-btn btn-press flex flex-col items-center py-1.5 rounded-xl bg-amber-500/15 text-amber-400 font-semibold text-xs">
+        <span class="text-base mb-0.5">⛏️</span>
+        <span>Mỏ Đào</span>
+      </button>
+      <button type="button" data-tab="upgrades" class="nav-btn btn-press flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-white font-semibold text-xs">
+        <span class="text-base mb-0.5">🛠️</span>
+        <span>Nâng Cấp</span>
+      </button>
+      <button type="button" data-tab="squad" class="nav-btn btn-press flex flex-col items-center py-1.5 rounded-xl text-slate-400 hover:text-white font-semibold text-xs">
+        <span class="text-base mb-0.5">👥</span>
+        <span>Liên Minh</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-white/15 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl opacity-0 transition-opacity duration-200 z-50 whitespace-nowrap"></div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="glass-card bg-[#161b2e] rounded-2xl p-5 max-w-xs w-full space-y-4 border border-white/15">
+        <div class="text-base font-bold text-white">Cài lại tiến trình?</div>
+        <p class="text-xs text-slate-300">Toàn bộ Xu, Đá quý, Độ sâu và cấp độ nâng cấp sẽ trở về ban đầu.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-reset-cancel" type="button" class="btn-press py-2 rounded-xl text-xs font-bold bg-white/10 text-white">Hủy</button>
+          <button id="btn-reset-confirm" type="button" class="btn-press py-2 rounded-xl text-xs font-bold bg-rose-500 text-white">Đồng ý</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'deepmine_tma_save_v1';
+
+      const STRATA = [
+        { minDepth: 0, name: 'Tầng Đất Mặt', bgTop: '#2b1e16', bgBot: '#1b120d', rock: '#5c4033', oreValue: 2, layerHp: 80 },
+        { minDepth: 10, name: 'Tầng Đá Vôi', bgTop: '#1f2430', bgBot: '#131722', rock: '#4b5563', oreValue: 4, layerHp: 140 },
+        { minDepth: 25, name: 'Mỏ Quặng Vàng', bgTop: '#2a2211', bgBot: '#171208', rock: '#785a1c', oreValue: 8, layerHp: 220 },
+        { minDepth: 50, name: 'Lõi Dung Nham', bgTop: '#331212', bgBot: '#1a0808', rock: '#7f1d1d', oreValue: 15, layerHp: 350 },
+        { minDepth: 80, name: 'Tinh Thể Vũ Trụ', bgTop: '#151936', bgBot: '#090b1a', rock: '#4338ca', oreValue: 28, layerHp: 520 }
+      ];
+
+      const DEFAULT_STATE = {
+        gold: 0,
+        gems: 2,
+        energy: 10,
+        maxEnergy: 10,
+        depth: 0,
+        layerHp: 80,
+        layerMaxHp: 80,
+        storageOre: 0,
+        prestigeMult: 1,
+        upgrades: {
+          drill: 1,
+          auto: 1,
+          storage: 1,
+          luck: 1
+        },
+        bossHp: 1000,
+        bossMaxHp: 1000,
+        bossDamageDealt: 0,
+        muted: false
+      };
+
+      let state = loadState();
+
+      // Web Audio API Synthesizer (no external audio files)
+      let audioCtx = null;
+      function playSound(type) {
+        if (state.muted) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'hit') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(170, now);
+            osc.frequency.exponentialRampToValueAtTime(65, now + 0.07);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.start(now);
+            osc.stop(now + 0.075);
+          } else if (type === 'crit') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.12);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.125);
+          } else if (type === 'coin') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.setValueAtTime(880, now + 0.06);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.185);
+          } else if (type === 'boom') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(35, now + 0.22);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.225);
+          }
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              ...DEFAULT_STATE,
+              ...parsed,
+              upgrades: { ...DEFAULT_STATE.upgrades, ...(parsed.upgrades || {}) }
+            };
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      // Derived Stats
+      function getStratum() {
+        let current = STRATA[0];
+        for (const s of STRATA) {
+          if (state.depth >= s.minDepth) current = s;
+        }
+        return current;
+      }
+      function getTapPower() {
+        return Math.round((8 + (state.upgrades.drill - 1) * 6) * state.prestigeMult);
+      }
+      function getAutoRate() {
+        return Math.round((1.5 + (state.upgrades.auto - 1) * 1.8) * state.prestigeMult * 10) / 10;
+      }
+      function getMaxStorage() {
+        return 50 + (state.upgrades.storage - 1) * 45;
+      }
+      function getCritChance() {
+        return Math.min(0.45, 0.08 + (state.upgrades.luck - 1) * 0.04);
+      }
+      function getUpgradeCost(key) {
+        const lv = state.upgrades[key];
+        const base = { drill: 25, auto: 40, storage: 30, luck: 55 }[key];
+        return Math.floor(base * Math.pow(1.48, lv - 1));
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2000);
+      }
+
+      // Canvas & Particles
+      const canvas = document.getElementById('mine-canvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrap = document.getElementById('canvas-wrap');
+      let cw = 360, ch = 288;
+      const particles = [];
+      const floatingTexts = [];
+      let drillBob = 0;
+      let screenShake = 0;
+
+      // Rush Minigame state
+      let rushActive = false;
+      let rushTimeLeft = 0;
+      const rushTargets = [];
+
+      function resizeCanvas() {
+        const rect = canvasWrap.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cw = rect.width;
+          ch = rect.height;
+          canvas.width = Math.floor(cw * dpr);
+          canvas.height = Math.floor(ch * dpr);
+          ctx.setTransfo
