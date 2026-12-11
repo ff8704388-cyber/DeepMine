@@ -1,3 +1,4 @@
+```javascript
 import crypto from 'crypto';
 import { neon } from '@neondatabase/serverless';
 
@@ -96,7 +97,8 @@ export default async function handler(req, res) {
     if (action === 'ad_reward') {
       const recent = await sql`SELECT id FROM ad_rewards WHERE telegram_id = ${tid} AND created_at > NOW() - INTERVAL '15 seconds' LIMIT 1`;
       if (recent.length > 0) return res.status(200).json({ player: p, deduplicated: true });
-      await sql`INSERT INTO ad_rewards (telegram_id, zone_id, ymid) VALUES (${tid}, '3616603', ${String(tid)})`;
+      const zoneId = String(payload?.zone || '3616603');
+      await sql`INSERT INTO ad_rewards (telegram_id, zone_id, ymid) VALUES (${tid}, ${zoneId}, ${String(tid)})`;
       const [updated] = await sql`
         UPDATE players SET gems = gems + 2, energy = LEAST(max_energy, energy + 5), gold = gold + 50, updated_at = NOW()
         WHERE telegram_id = ${tid} RETURNING *
@@ -140,3 +142,4 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: err.message });
   }
 }
+```
