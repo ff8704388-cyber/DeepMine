@@ -1385,4 +1385,67 @@
     }, FIVE_MINUTES_MS);
   })();
 </script>
+<script>
+  (function () {
+    // Tạo hộp thông báo lỗi nhỏ ở góc trên bên phải
+    function showDebugError(msg) {
+      let box = document.getElementById("mobile-debug-box");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "mobile-debug-box";
+        box.style.cssText = [
+          "position:fixed",
+          "top:10px",
+          "right:10px",
+          "left:10px",
+          "z-index:999999",
+          "background:rgba(127,29,29,0.95)",
+          "color:#fff",
+          "font-family:monospace",
+          "font-size:12px",
+          "padding:10px 12px",
+          "border-radius:8px",
+          "border:1px solid #f87171",
+          "max-height:140px",
+          "overflow:auto",
+          "box-shadow:0 4px 12px rgba(0,0,0,0.4)"
+        ].join(";");
+
+        const closeBtn = document.createElement("button");
+        closeBtn.textContent = "Đóng";
+        closeBtn.style.cssText =
+          "float:right;background:#fff;color:#7f1d1d;border:none;border-radius:4px;padding:2px 6px;font-weight:bold;margin-left:8px;";
+        closeBtn.onclick = function () {
+          box.remove();
+        };
+        box.appendChild(closeBtn);
+
+        const list = document.createElement("div");
+        list.id = "mobile-debug-list";
+        box.appendChild(list);
+        document.body.appendChild(box);
+      }
+
+      const list = document.getElementById("mobile-debug-list");
+      const line = document.createElement("div");
+      line.style.marginBottom = "4px";
+      const time = new Date().toLocaleTimeString("vi-VN");
+      line.textContent = "[" + time + "] " + msg;
+      list.prepend(line);
+    }
+
+    // Bắt lỗi JavaScript và Promise chưa xử lý
+    window.addEventListener("error", function (event) {
+      showDebugError("Lỗi JS: " + (event.message || "Không rõ") + " (dòng " + (event.lineno || "?") + ")");
+    });
+
+    window.addEventListener("unhandledrejection", function (event) {
+      const reason = event.reason && (event.reason.message || JSON.stringify(event.reason)) || String(event.reason);
+      showDebugError("Lỗi Promise/Quảng cáo: " + reason);
+    });
+
+    // Hỗ trợ gọi tay khi cần: window.logAdError("...")
+    window.logAdError = showDebugError;
+  })();
+</script>
 </body>
