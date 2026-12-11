@@ -1360,4 +1360,29 @@
       });
     })();
   </script>
+<script>
+  (function () {
+    const FIVE_MINUTES_MS = 5 * 60 * 1000; // 300.000 ms = 5 phút
+
+    setInterval(function () {
+      // Chỉ chạy khi người dùng đang mở và nhìn thấy trang
+      if (document.hidden) return;
+
+      // 1. Gọi Monetag (nếu SDK đã tải xong)
+      if (typeof show_64873 === "function") {
+        Promise.resolve(show_64873()).catch(function (err) {
+          console.log("Monetag chưa sẵn sàng:", err);
+        });
+      }
+
+      // 2. Hoặc gọi Adsgram (nếu bạn muốn dùng Adsgram - thay YOUR_BLOCK_ID bằng mã của bạn)
+      // if (window.Adsgram) {
+      //   const adController = window.Adsgram.init({ blockId: "YOUR_BLOCK_ID" });
+      //   adController.show().catch(function (err) {
+      //     console.log("Adsgram chưa sẵn sàng:", err);
+      //   });
+      // }
+    }, FIVE_MINUTES_MS);
+  })();
+</script>
 </body>
