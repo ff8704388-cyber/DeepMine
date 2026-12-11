@@ -883,14 +883,21 @@
       });
 
       // Render Squad Leaderboard
+      let serverLeaderboard = null;
       function renderSquad() {
         const lb = document.getElementById('squad-leaderboard');
-        const members = [
-          { name: '@tho_mo_pro (Bạn)', dmg: state.bossDamageDealt, me: true },
-          { name: '@minh_nguyen', dmg: 420, me: false },
-          { name: '@linh_tma', dmg: 310, me: false },
-          { name: '@tuan_crypto', dmg: 185, me: false }
-        ].sort((a, b) => b.dmg - a.dmg);
+        const members = serverLeaderboard && serverLeaderboard.length > 0
+          ? serverLeaderboard.map(r => ({
+              name: '@' + (r.username || 'tho_mo'),
+              dmg: Number(r.total_damage || 0),
+              me: ('@' + (r.username || '')) === document.getElementById('hud-username').textContent
+            }))
+          : [
+              { name: '@tho_mo_pro (Bạn)', dmg: state.bossDamageDealt, me: true },
+              { name: '@minh_nguyen', dmg: 420, me: false },
+              { name: '@linh_tma', dmg: 310, me: false },
+              { name: '@tuan_crypto', dmg: 185, me: false }
+            ].sort((a, b) => b.dmg - a.dmg);
 
         lb.innerHTML = members.map((m, idx) => `
           <div class="flex items-center justify-between px-2.5 py-2 rounded-xl ${m.me ? 'bg-amber-500/15 border border-amber-500/30' : 'bg-white/5'}">
@@ -1055,6 +1062,7 @@
         spawnParticles(cw / 2, ch * 0.65, '#f97316', 24);
         spawnFloatingText(cw / 2, ch * 0.5, `BÙM -${dmg}!`, '#fb923c');
         damageLayer(dmg, cw / 2, ch * 0.65, true);
+        callBackendAction('tnt');
         saveState();
       });
 
@@ -1115,6 +1123,7 @@
         state.layerMaxHp = STRATA[0].layerHp;
         state.layerHp = state.layerMaxHp;
         state.upgrades = { drill: 1, auto: 1, storage: 1, luck: 1 };
+        callBackendAction('prestige');
         playSound('coin');
         showToast(`Tái sinh thành công! Hệ số thu nhập x${state.prestigeMult}`);
         saveState();
@@ -1280,6 +1289,9 @@
               if (data.boss) {
                 state.bossHp = Number(data.boss.hp);
                 state.bossMaxHp = Number(data.boss.max_hp);
+              }
+              if (Array.isArray(data.leaderboard)) {
+                serverLeaderboard = data.leaderboard;
               }
               if (data.offlineGained > 0) {
                 document.getElementById('offline-desc').textContent = `Server đã đồng bộ thêm ${data.offlineGained} quặng đào được khi bạn vắng mặt.`;
