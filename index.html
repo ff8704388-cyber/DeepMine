@@ -1361,5 +1361,46 @@
     })();
   </script>
 </body>
+</html>        // Preload quảng cáo Monetag zone 3616603
+        try {
+          if (typeof window.show_3616603 === 'function') {
+            window.show_3616603({
+              type: 'preload',
+              timeout: 5
+            }).catch(() => {});
+          }
+        } catch (e) {}
+
+        resizeCanvas();
+        updateUI();
+        requestAnimationFrame(drawLoop);
+      })();
+
+      // Xử lý nút xem quảng cáo Monetag
+      const btnWatchAd = document.getElementById('btn-watch-ad');
+      if (btnWatchAd) {
+        btnWatchAd.addEventListener('click', () => {
+          if (typeof window.show_3616603 !== 'function') {
+            showToast('Chưa tải được quảng cáo, thử lại sau!');
+            return;
+          }
+
+          window.show_3616603()
+            .then(() => {
+              // Cộng thưởng khi xem xong
+              state.gems += 2;
+              state.energy = Math.min(state.maxEnergy, state.energy + 5);
+              saveState();
+              updateUI();
+              showToast('Nhận thưởng: +2 Đá quý, +5 Thể lực!');
+            })
+            .catch(() => {
+              showToast('Hiện chưa có quảng cáo khả dụng!');
+            });
+        });
+      }
+    </script>
+  </body>
 </html>
+
 ```
