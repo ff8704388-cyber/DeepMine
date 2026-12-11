@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -443,6 +442,53 @@
         } catch (e) {}
       }
 
+      function getTgInitData() {
+        try {
+          return window.Telegram?.WebApp?.initData || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function applyServerPlayer(p) {
+        if (!p) return;
+        state.gold = Number(p.gold ?? state.gold);
+        state.gems = Number(p.gems ?? state.gems);
+        state.energy = Number(p.energy ?? state.energy);
+        state.maxEnergy = Number(p.max_energy ?? state.maxEnergy);
+        state.depth = Number(p.depth ?? state.depth);
+        state.storageOre = Number(p.storage_ore ?? state.storageOre);
+        state.prestigeMult = Number(p.prestige_mult ?? state.prestigeMult);
+        state.upgrades.drill = Number(p.drill_lv ?? state.upgrades.drill);
+        state.upgrades.auto = Number(p.auto_lv ?? state.upgrades.auto);
+        state.upgrades.storage = Number(p.storage_lv ?? state.upgrades.storage);
+        state.upgrades.luck = Number(p.luck_lv ?? state.upgrades.luck);
+      }
+
+      async function callBackendAction(action, payload) {
+        const initData = getTgInitData();
+        if (!initData) return null;
+        try {
+          const res = await fetch('/api/action', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ initData, action, payload })
+          });
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (data.player) applyServerPlayer(data.player);
+          if (data.boss) {
+            state.bossHp = Number(data.boss.hp);
+            state.bossMaxHp = Number(data.boss.max_hp);
+          }
+          saveState();
+          updateUI();
+          return data;
+        } catch (e) {
+          return null;
+        }
+      }
+
       // Derived Stats
       function getStratum() {
         let current = STRATA[0];
@@ -828,6 +874,7 @@
         if (state.gold >= cost) {
           state.gold -= cost;
           state.upgrades[key] += 1;
+          callBackendAction('upgrade', { key });
           playSound('coin');
           showToast('Nâng cấp thành công!');
           saveState();
@@ -972,6 +1019,7 @@
         state.gold += val;
         state.storageOre = 0;
         state.stats.harvests += 1;
+        callBackendAction('harvest');
         playSound('coin');
         showToast(`Đã bán ${curS} quặng thu về +${val.toLocaleString('vi-VN')} Xu!`);
         saveState();
@@ -1022,10 +1070,13 @@
         window.show_3616603({
           ymid: tgUserId ? String(tgUserId) : 'guest',
           requestVar: 'mine_reward_btn'
-        }).then(() => {
-          state.gems += 2;
-          state.energy = Math.min(state.maxEnergy, state.energy + 5);
-          state.gold += 50;
+        }).then(async () => {
+          const serverRes = await callBackendAction('ad_reward', { zone: '3616603' });
+          if (!serverRes) {
+            state.gems += 2;
+            state.energy = Math.min(state.maxEnergy, state.energy + 5);
+            state.gold += 50;
+          }
           playSound('coin');
           showToast('Đã xem xong! Nhận +2 💎, +5 ⚡ và +50 Xu!');
           saveState();
@@ -1048,6 +1099,7 @@
         }
         state.gems -= 1;
         state.energy = state.maxEnergy;
+        callBackendAction('refill_energy');
         playSound('coin');
         showToast('Đã hồi đầy 10/10 Thể lực!');
         saveState();
@@ -1079,6 +1131,7 @@
         const dmg = getTapPower() * 5;
         state.bossDamageDealt += dmg;
         state.bossHp -= dmg;
+        callBackendAction('hit_boss');
         playSound('crit');
         if (state.bossHp <= 0) {
           state.gold += 250;
@@ -1216,6 +1269,35 @@
           }
         }
 
+        if (getTgInitData()) {
+          fetch('/api/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ initData: getTgInitData() })
+          }).then(r => r.ok ? r.json() : null).then(data => {
+            if (data?.player) {
+              applyServerPlayer(data.player);
+              if (data.boss) {
+                state.bossHp = Number(data.boss.hp);
+                state.bossMaxHp = Number(data.boss.max_hp);
+              }
+              if (data.offlineGained > 0) {
+                document.getElementById('offline-desc').textContent = `Server đã đồng bộ thêm ${data.offlineGained} quặng đào được khi bạn vắng mặt.`;
+                document.getElementById('offline-modal').classList.remove('hidden');
+              }
+              saveState();
+              updateUI();
+            }
+          }).catch(() => {});
+        }
+
+        // Preload quảng cáo Monetag zone 3616603
+        try {
+          if (typeof window.show_3616603 === 'function') {
+            window.show_3616603({ type: 'preload', timeout: 5 }).catch(() => {});
+          }
+        } catch (e) {}
+
         resizeCanvas();
         updateUI();
         requestAnimationFrame(drawLoop);
@@ -1224,4 +1306,3 @@
   </script>
 </body>
 </html>
-```
