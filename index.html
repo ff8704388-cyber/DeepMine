@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DeepMine — Telegram Mini App Đào Mỏ</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -63,7 +64,7 @@
           </div>
           <div>
             <div class="flex items-center gap-1.5">
-              <span class="font-bold text-sm text-white">@tho_mo_pro</span>
+              <span id="hud-username" class="font-bold text-sm text-white">@tho_mo_pro</span>
               <span id="badge-prestige" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">x1</span>
             </div>
             <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
@@ -152,24 +153,42 @@
           </div>
         </div>
 
-        <!-- Action Row: Minigame & Energy Refill -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button id="btn-start-rush" type="button" class="btn-press glass-card rounded-2xl p-3 text-left hover:bg-white/10 transition">
+        <!-- Fever / Combo Bar -->
+        <div class="glass-card rounded-2xl px-3 py-2 flex items-center gap-3">
+          <div class="text-xs font-bold whitespace-nowrap" id="fever-label">🔥 Combo: 0%</div>
+          <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="fever-bar" class="h-full bg-gradient-to-r from-orange-500 to-rose-500 transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <span id="fever-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-300">Chạm liên tục</span>
+        </div>
+
+        <!-- Action Row: Minigame, TNT & Energy Refill -->
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-start-rush" type="button" class="btn-press glass-card rounded-2xl p-2.5 text-left hover:bg-white/10 transition">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-lg">💎</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">-3 Thể lực</span>
+              <span class="text-base">💎</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">-3 ⚡</span>
             </div>
-            <div class="text-xs font-bold text-white">Săn Quặng 25s</div>
-            <div class="text-[11px] text-slate-400">Chạm quặng kiếm Đá quý</div>
+            <div class="text-xs font-bold text-white">Săn Quặng</div>
+            <div class="text-[10px] text-slate-400">25s kiếm Đá quý</div>
           </button>
 
-          <button id="btn-refill-energy" type="button" class="btn-press glass-card rounded-2xl p-3 text-left hover:bg-white/10 transition">
+          <button id="btn-tnt" type="button" class="btn-press glass-card rounded-2xl p-2.5 text-left hover:bg-white/10 transition">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-lg">⚡</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">1 Đá quý</span>
+              <span class="text-base">🧨</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300">80 Xu</span>
+            </div>
+            <div class="text-xs font-bold text-white">Thuốc Nổ</div>
+            <div class="text-[10px] text-slate-400">Phá 60% máu tầng</div>
+          </button>
+
+          <button id="btn-refill-energy" type="button" class="btn-press glass-card rounded-2xl p-2.5 text-left hover:bg-white/10 transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-base">⚡</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">1 💎</span>
             </div>
             <div class="text-xs font-bold text-white">Hồi Thể Lực</div>
-            <div class="text-[11px] text-slate-400">Đầy ngay 10/10 Thể lực</div>
+            <div class="text-[10px] text-slate-400">Đầy 10/10 ⚡</div>
           </button>
         </div>
       </section>
@@ -185,6 +204,15 @@
         </div>
 
         <div id="upgrades-list" class="space-y-2.5"></div>
+
+        <!-- Daily Quests -->
+        <div class="glass-card rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-300">Nhiệm Vụ Nhanh</div>
+            <span class="text-[11px] text-slate-400">Nhận thêm Đá quý</span>
+          </div>
+          <div id="quests-list" class="space-y-2"></div>
+        </div>
 
         <!-- Prestige Card -->
         <div class="glass-card rounded-2xl p-3.5 border border-amber-500/30 bg-gradient-to-br from-amber-500/10 to-transparent space-y-2">
@@ -258,6 +286,18 @@
     <!-- Toast Notification -->
     <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-white/15 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl opacity-0 transition-opacity duration-200 z-50 whitespace-nowrap"></div>
 
+    <!-- Offline Earnings Modal -->
+    <div id="offline-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="glass-card bg-[#161b2e] rounded-2xl p-5 max-w-xs w-full space-y-3 border border-amber-500/30 text-center">
+        <div class="text-3xl">⛏️✨</div>
+        <div class="text-base font-bold text-white">Chào mừng trở lại!</div>
+        <p id="offline-desc" class="text-xs text-slate-300">Trong lúc bạn vắng mặt, máy khoan tự động đã khai thác được 0 quặng.</p>
+        <button id="btn-offline-ok" type="button" class="btn-press w-full py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950">
+          Tuyệt vời!
+        </button>
+      </div>
+    </div>
+
     <!-- Reset Confirmation Modal -->
     <div id="reset-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div class="glass-card bg-[#161b2e] rounded-2xl p-5 max-w-xs w-full space-y-4 border border-white/15">
@@ -302,7 +342,10 @@
         bossHp: 1000,
         bossMaxHp: 1000,
         bossDamageDealt: 0,
-        muted: false
+        muted: false,
+        lastSavedAt: Date.now(),
+        stats: { layersBroken: 0, harvests: 0, bossHits: 0 },
+        claimedQuests: {}
       };
 
       let state = loadState();
@@ -368,7 +411,9 @@
             return {
               ...DEFAULT_STATE,
               ...parsed,
-              upgrades: { ...DEFAULT_STATE.upgrades, ...(parsed.upgrades || {}) }
+              upgrades: { ...DEFAULT_STATE.upgrades, ...(parsed.upgrades || {}) },
+              stats: { ...DEFAULT_STATE.stats, ...(parsed.stats || {}) },
+              claimedQuests: { ...(parsed.claimedQuests || {}) }
             };
           }
         } catch (e) {}
@@ -377,7 +422,14 @@
 
       function saveState() {
         try {
+          state.lastSavedAt = Date.now();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function haptic(style) {
+        try {
+          window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(style || 'light');
         } catch (e) {}
       }
 
@@ -389,8 +441,12 @@
         }
         return current;
       }
+      let comboPct = 0;
+      let feverLeft = 0;
+
       function getTapPower() {
-        return Math.round((8 + (state.upgrades.drill - 1) * 6) * state.prestigeMult);
+        const base = Math.round((8 + (state.upgrades.drill - 1) * 6) * state.prestigeMult);
+        return feverLeft > 0 ? base * 2 : base;
       }
       function getAutoRate() {
         return Math.round((1.5 + (state.upgrades.auto - 1) * 1.8) * state.prestigeMult * 10) / 10;
@@ -440,4 +496,695 @@
           ch = rect.height;
           canvas.width = Math.floor(cw * dpr);
           canvas.height = Math.floor(ch * dpr);
-          ctx.setTransfo
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 4;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            size: 2.5 + Math.random() * 3.5,
+            color,
+            life: 1
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color) {
+        floatingTexts.push({ x, y, text, color, life: 1 });
+      }
+
+      function damageLayer(amount, x, y, isCrit) {
+        state.layerHp -= amount;
+        const maxS = getMaxStorage();
+        const oreGain = Math.max(1, Math.round(amount / 10));
+        state.storageOre = Math.min(maxS, state.storageOre + oreGain);
+
+        if (isCrit && Math.random() < 0.22) {
+          state.gems += 1;
+          spawnFloatingText(x, y - 18, '+1 💎', '#22d3ee');
+        }
+
+        if (state.layerHp <= 0) {
+          state.depth += 1;
+          state.stats.layersBroken += 1;
+          const nextStratum = getStratum();
+          state.layerMaxHp = nextStratum.layerHp + state.depth * 4;
+          state.layerHp = state.layerMaxHp;
+          state.gold += Math.round(12 * state.prestigeMult);
+          spawnParticles(cw / 2, ch * 0.65, '#fbbf24', 18);
+          spawnFloatingText(cw / 2, ch * 0.45, `Tầng ${state.depth}m! +Xu`, '#fbbf24');
+          playSound('coin');
+        }
+        updateUI();
+      }
+
+      function handleCanvasTap(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        if (rushActive) {
+          for (let i = rushTargets.length - 1; i >= 0; i--) {
+            const t = rushTargets[i];
+            const dist = Math.hypot(x - t.x, y - t.y);
+            if (dist <= t.r + 12) {
+              rushTargets.splice(i, 1);
+              if (t.type === 'bomb') {
+                screenShake = 10;
+                playSound('boom');
+                spawnParticles(t.x, t.y, '#ef4444', 18);
+                spawnFloatingText(t.x, t.y, 'Trúng bom!', '#f87171');
+                state.gold = Math.max(0, state.gold - 15);
+              } else if (t.type === 'gem') {
+                playSound('coin');
+                state.gems += 1;
+                spawnParticles(t.x, t.y, '#22d3ee', 14);
+                spawnFloatingText(t.x, t.y, '+1 💎', '#22d3ee');
+              } else {
+                playSound('coin');
+                const g = Math.round(15 * state.prestigeMult);
+                state.gold += g;
+                spawnParticles(t.x, t.y, '#fbbf24', 12);
+                spawnFloatingText(t.x, t.y, `+${g} Xu`, '#fbbf24');
+              }
+              updateUI();
+              return;
+            }
+          }
+          return;
+        }
+
+        // Normal mining tap
+        if (feverLeft <= 0) {
+          comboPct = Math.min(100, comboPct + 12);
+          if (comboPct >= 100) {
+            feverLeft = 8;
+            showToast('🔥 QUÁ TẢI! Sức đào x2 trong 8s!');
+            playSound('coin');
+          }
+        }
+        const isCrit = Math.random() < getCritChance();
+        const dmg = getTapPower() * (isCrit ? 2 : 1);
+        drillBob = 10;
+        screenShake = isCrit ? 6 : 2.5;
+        haptic(isCrit ? 'medium' : 'light');
+        playSound(isCrit ? 'crit' : 'hit');
+        spawnParticles(x, y, isCrit ? '#fbbf24' : '#94a3b8', isCrit ? 12 : 6);
+        spawnFloatingText(x, y - 10, isCrit ? `CRIT -${dmg}!` : `-${dmg}`, isCrit ? '#fbbf24' : '#e2e8f0');
+        damageLayer(dmg, x, y, isCrit);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        handleCanvasTap(e.clientX, e.clientY);
+      });
+
+      // Render Loop
+      function drawLoop() {
+        const stratum = getStratum();
+        ctx.save();
+        if (screenShake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+          screenShake *= 0.82;
+        } else {
+          screenShake = 0;
+        }
+
+        // Background gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, ch);
+        grad.addColorStop(0, stratum.bgTop);
+        grad.addColorStop(1, stratum.bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Subtle strata lines
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(0, (ch / 6) * i + 12, cw, 2);
+        }
+
+        // Ground / Rock Layer at bottom 36%
+        const groundY = ch * 0.64;
+        ctx.fillStyle = stratum.rock;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 10);
+        ctx.quadraticCurveTo(cw * 0.25, groundY - 8, cw * 0.5, groundY + 4);
+        ctx.quadraticCurveTo(cw * 0.75, groundY + 14, cw, groundY);
+        ctx.lineTo(cw, ch);
+        ctx.lineTo(0, ch);
+        ctx.closePath();
+        ctx.fill();
+
+        // Embedded ore sparkles in rock
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.5)';
+        ctx.beginPath();
+        ctx.arc(cw * 0.2, groundY + 42, 4, 0, Math.PI * 2);
+        ctx.arc(cw * 0.78, groundY + 55, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.beginPath();
+        ctx.arc(cw * 0.64, groundY + 32, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Drill Machine in center
+        drillBob *= 0.84;
+        const dx = cw / 2;
+        const dy = groundY - 22 + drillBob;
+
+        // Drill aura when Fever active
+        if (feverLeft > 0) {
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+          ctx.beginPath();
+          ctx.arc(dx, dy - 10, 42 + Math.sin(Date.now() * 0.02) * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Drill body
+        ctx.fillStyle = feverLeft > 0 ? '#f97316' : '#f59e0b';
+        ctx.beginPath();
+        ctx.roundRect(dx - 24, dy - 38, 48, 34, 8);
+        ctx.fill();
+        ctx.strokeStyle = feverLeft > 0 ? '#fed7aa' : '#fef3c7';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Glowing visor
+        ctx.fillStyle = feverLeft > 0 ? '#22d3ee' : '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(dx - 14, dy - 28, 28, 10, 4);
+        ctx.fill();
+
+        // Drill tip with spiral groove
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(dx - 16, dy - 4);
+        ctx.lineTo(dx + 16, dy - 4);
+        ctx.lineTo(dx, dy + 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        const spiralOffset = (Date.now() * 0.02) % 8;
+        ctx.beginPath();
+        ctx.moveTo(dx - 10, dy + 2 + spiralOffset * 0.5);
+        ctx.lineTo(dx + 8, dy + 8 + spiralOffset * 0.5);
+        ctx.stroke();
+
+        // Tap hint
+        if (!rushActive) {
+          ctx.fillStyle = 'rgba(255,255,255,0.5)';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Chạm vào màn hình để đào nhanh!', dx, 24);
+        }
+
+        // Rush Targets
+        if (rushActive) {
+          for (let i = rushTargets.length - 1; i >= 0; i--) {
+            const t = rushTargets[i];
+            t.y += t.vy;
+            ctx.font = `${t.r * 1.4}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const icon = t.type === 'bomb' ? '💣' : t.type === 'gem' ? '💎' : '🪙';
+            ctx.fillText(icon, t.x, t.y);
+            if (t.y > ch + 30) rushTargets.splice(i, 1);
+          }
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.18;
+          p.life -= 0.035;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+          } else {
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating Texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 1.1;
+          ft.life -= 0.025;
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+          } else {
+            ctx.globalAlpha = ft.life;
+            ctx.fillStyle = ft.color;
+            ctx.font = '700 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(ft.text, ft.x, ft.y);
+          }
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        requestAnimationFrame(drawLoop);
+      }
+
+      // Render Upgrades List
+      function renderUpgrades() {
+        const list = document.getElementById('upgrades-list');
+        const items = [
+          {
+            key: 'drill',
+            icon: '⛏️',
+            title: 'Mũi Khoan Hợp Kim',
+            desc: `Sức đào: ${getTapPower()} / chạm`,
+            lv: state.upgrades.drill
+          },
+          {
+            key: 'auto',
+            icon: '⚙️',
+            title: 'Động Cơ Tự Động',
+            desc: `Tốc độ: +${getAutoRate()} quặng/giây`,
+            lv: state.upgrades.auto
+          },
+          {
+            key: 'storage',
+            icon: '📦',
+            title: 'Kho Chứa Mở Rộng',
+            desc: `Sức chứa: ${getMaxStorage()} quặng`,
+            lv: state.upgrades.storage
+          },
+          {
+            key: 'luck',
+            icon: '🤖',
+            title: 'Robot Dò Kim Cương',
+            desc: `Tỉ lệ chí mạng: ${Math.round(getCritChance() * 100)}%`,
+            lv: state.upgrades.luck
+          }
+        ];
+
+        list.innerHTML = items.map(item => {
+          const cost = getUpgradeCost(item.key);
+          const canBuy = state.gold >= cost;
+          return `
+            <div class="glass-card rounded-2xl p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-xl">${item.icon}</div>
+                <div>
+                  <div class="text-xs font-bold text-white">${item.title} <span class="text-amber-400">Lv.${item.lv}</span></div>
+                  <div class="text-[11px] text-slate-400">${item.desc}</div>
+                </div>
+              </div>
+              <button type="button" data-upgrade="${item.key}" ${canBuy ? '' : 'disabled'}
+                class="upgrade-btn btn-press px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${canBuy ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-500'}">
+                ${cost.toLocaleString('vi-VN')} Xu
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('upgrades-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.upgrade-btn');
+        if (!btn || btn.disabled) return;
+        const key = btn.getAttribute('data-upgrade');
+        const cost = getUpgradeCost(key);
+        if (state.gold >= cost) {
+          state.gold -= cost;
+          state.upgrades[key] += 1;
+          playSound('coin');
+          showToast('Nâng cấp thành công!');
+          saveState();
+          updateUI();
+        }
+      });
+
+      // Render Squad Leaderboard
+      function renderSquad() {
+        const lb = document.getElementById('squad-leaderboard');
+        const members = [
+          { name: '@tho_mo_pro (Bạn)', dmg: state.bossDamageDealt, me: true },
+          { name: '@minh_nguyen', dmg: 420, me: false },
+          { name: '@linh_tma', dmg: 310, me: false },
+          { name: '@tuan_crypto', dmg: 185, me: false }
+        ].sort((a, b) => b.dmg - a.dmg);
+
+        lb.innerHTML = members.map((m, idx) => `
+          <div class="flex items-center justify-between px-2.5 py-2 rounded-xl ${m.me ? 'bg-amber-500/15 border border-amber-500/30' : 'bg-white/5'}">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-400 w-4">#${idx + 1}</span>
+              <span class="font-semibold ${m.me ? 'text-amber-300' : 'text-slate-200'}">${m.name}</span>
+            </div>
+            <span class="font-bold text-rose-300">${m.dmg.toLocaleString('vi-VN')} DMG</span>
+          </div>
+        `).join('');
+      }
+
+      // Main UI Sync
+      function updateUI() {
+        const stratum = getStratum();
+        document.getElementById('hud-gold').textContent = state.gold.toLocaleString('vi-VN');
+        document.getElementById('hud-gems').textContent = state.gems.toLocaleString('vi-VN');
+        document.getElementById('hud-energy').textContent = `${state.energy}/${state.maxEnergy}`;
+        document.getElementById('badge-prestige').textContent = `x${state.prestigeMult}`;
+        document.getElementById('stratum-name').textContent = stratum.name;
+        document.getElementById('depth-display').textContent = `${state.depth} m`;
+
+        // Layer progress
+        const broken = Math.max(0, state.layerMaxHp - state.layerHp);
+        const pctLayer = Math.min(100, Math.round((broken / state.layerMaxHp) * 100));
+        document.getElementById('layer-progress-text').textContent = `${Math.max(0, state.layerHp)} / ${state.layerMaxHp} HP`;
+        document.getElementById('layer-progress-bar').style.width = `${pctLayer}%`;
+
+        // Storage
+        const maxS = getMaxStorage();
+        const curS = Math.floor(state.storageOre);
+        const valS = Math.round(curS * stratum.oreValue * state.prestigeMult);
+        document.getElementById('auto-rate-text').textContent = `+${getAutoRate()}/giây`;
+        document.getElementById('storage-current').textContent = curS;
+        document.getElementById('storage-max').textContent = maxS;
+        document.getElementById('storage-value').textContent = valS.toLocaleString('vi-VN');
+        document.getElementById('storage-bar').style.width = `${Math.min(100, (curS / maxS) * 100)}%`;
+
+        const btnHarvest = document.getElementById('btn-harvest');
+        btnHarvest.disabled = curS <= 0;
+        btnHarvest.classList.toggle('glow-gold', curS >= maxS);
+
+        // Prestige button
+        const btnPrestige = document.getElementById('btn-prestige');
+        if (state.depth >= 50) {
+          btnPrestige.disabled = false;
+          btnPrestige.textContent = `Chuyển Mỏ Ngay (Nhận x${state.prestigeMult + 1} Thu Nhập)`;
+        } else {
+          btnPrestige.disabled = true;
+          btnPrestige.textContent = `Cần đạt 50m (Hiện tại: ${state.depth}m)`;
+        }
+
+        // Boss UI
+        document.getElementById('boss-hp-text').textContent = `${state.bossHp.toLocaleString('vi-VN')} / ${state.bossMaxHp.toLocaleString('vi-VN')}`;
+        document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (state.bossHp / state.bossMaxHp) * 100)}%`;
+        const bossDmg = getTapPower() * 5;
+        document.getElementById('boss-dmg-preview').textContent = bossDmg;
+
+        // Sound icon
+        document.getElementById('btn-sound').textContent = state.muted ? '🔇' : '🔊';
+
+        // Fever UI
+        const feverLabel = document.getElementById('fever-label');
+        const feverBar = document.getElementById('fever-bar');
+        const feverStatus = document.getElementById('fever-status');
+        if (feverLeft > 0) {
+          feverLabel.textContent = `🔥 QUÁ TẢI x2`;
+          feverBar.style.width = `${Math.round((feverLeft / 8) * 100)}%`;
+          feverStatus.textContent = `${feverLeft}s`;
+          feverStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500/30 text-orange-300';
+        } else {
+          feverLabel.textContent = `🔥 Combo: ${comboPct}%`;
+          feverBar.style.width = `${comboPct}%`;
+          feverStatus.textContent = 'Chạm liên tục';
+          feverStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-300';
+        }
+
+        renderUpgrades();
+        renderQuests();
+        renderSquad();
+      }
+
+      function renderQuests() {
+        const list = document.getElementById('quests-list');
+        const quests = [
+          { id: 'q_layers', title: 'Phá vỡ 5 tầng đất đá', cur: state.stats.layersBroken, target: 5, rewardGems: 2 },
+          { id: 'q_harvest', title: 'Thu hoạch quặng 3 lần', cur: state.stats.harvests, target: 3, rewardGems: 2 },
+          { id: 'q_boss', title: 'Đập Boss Liên Minh 2 lần', cur: state.stats.bossHits, target: 2, rewardGems: 3 }
+        ];
+        list.innerHTML = quests.map(q => {
+          const done = q.cur >= q.target;
+          const claimed = !!state.claimedQuests[q.id];
+          return `
+            <div class="flex items-center justify-between bg-white/5 rounded-xl px-3 py-2">
+              <div>
+                <div class="text-xs font-semibold text-white">${q.title}</div>
+                <div class="text-[11px] text-slate-400">Tiến độ: ${Math.min(q.cur, q.target)} / ${q.target} • Thưởng +${q.rewardGems} 💎</div>
+              </div>
+              <button type="button" data-quest="${q.id}" data-reward="${q.rewardGems}" ${done && !claimed ? '' : 'disabled'}
+                class="quest-btn btn-press px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${claimed ? 'bg-emerald-500/20 text-emerald-300' : done ? 'bg-cyan-500 text-slate-950' : 'bg-white/10 text-slate-500'}">
+                ${claimed ? 'Đã nhận' : done ? 'Nhận' : 'Chưa xong'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('quests-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.quest-btn');
+        if (!btn || btn.disabled) return;
+        const id = btn.getAttribute('data-quest');
+        const reward = Number(btn.getAttribute('data-reward') || 1);
+        state.claimedQuests[id] = true;
+        state.gems += reward;
+        playSound('coin');
+        showToast(`Nhận thưởng nhiệm vụ +${reward} 💎!`);
+        saveState();
+        updateUI();
+      });
+
+      // Button Handlers
+      document.getElementById('btn-harvest').addEventListener('click', () => {
+        const curS = Math.floor(state.storageOre);
+        if (curS <= 0) return;
+        const val = Math.round(curS * getStratum().oreValue * state.prestigeMult);
+        state.gold += val;
+        state.storageOre = 0;
+        state.stats.harvests += 1;
+        playSound('coin');
+        showToast(`Đã bán ${curS} quặng thu về +${val.toLocaleString('vi-VN')} Xu!`);
+        saveState();
+        updateUI();
+      });
+
+      document.getElementById('btn-start-rush').addEventListener('click', () => {
+        if (rushActive) return;
+        if (state.energy < 3) {
+          showToast('Không đủ Thể lực (cần 3)!');
+          return;
+        }
+        state.energy -= 3;
+        rushActive = true;
+        rushTimeLeft = 25;
+        rushTargets.length = 0;
+        document.getElementById('rush-banner').classList.remove('hidden');
+        document.getElementById('rush-timer').textContent = '25s';
+        saveState();
+        updateUI();
+      });
+
+      document.getElementById('btn-tnt').addEventListener('click', () => {
+        if (state.gold < 80) {
+          showToast('Cần 80 Xu để mua Thuốc Nổ!');
+          return;
+        }
+        state.gold -= 80;
+        const dmg = Math.max(40, Math.round(state.layerMaxHp * 0.6));
+        screenShake = 12;
+        haptic('heavy');
+        playSound('boom');
+        spawnParticles(cw / 2, ch * 0.65, '#f97316', 24);
+        spawnFloatingText(cw / 2, ch * 0.5, `BÙM -${dmg}!`, '#fb923c');
+        damageLayer(dmg, cw / 2, ch * 0.65, true);
+        saveState();
+      });
+
+      document.getElementById('btn-refill-energy').addEventListener('click', () => {
+        if (state.energy >= state.maxEnergy) {
+          showToast('Thể lực đã đầy!');
+          return;
+        }
+        if (state.gems < 1) {
+          showToast('Không đủ Đá quý!');
+          return;
+        }
+        state.gems -= 1;
+        state.energy = state.maxEnergy;
+        playSound('coin');
+        showToast('Đã hồi đầy 10/10 Thể lực!');
+        saveState();
+        updateUI();
+      });
+
+      document.getElementById('btn-prestige').addEventListener('click', () => {
+        if (state.depth < 50) return;
+        state.prestigeMult += 1;
+        state.depth = 0;
+        state.gold = 0;
+        state.storageOre = 0;
+        state.layerMaxHp = STRATA[0].layerHp;
+        state.layerHp = state.layerMaxHp;
+        state.upgrades = { drill: 1, auto: 1, storage: 1, luck: 1 };
+        playSound('coin');
+        showToast(`Tái sinh thành công! Hệ số thu nhập x${state.prestigeMult}`);
+        saveState();
+        updateUI();
+      });
+
+      document.getElementById('btn-hit-boss').addEventListener('click', () => {
+        if (state.energy < 2) {
+          showToast('Cần 2 Thể lực để đập Boss!');
+          return;
+        }
+        state.energy -= 2;
+        state.stats.bossHits += 1;
+        const dmg = getTapPower() * 5;
+        state.bossDamageDealt += dmg;
+        state.bossHp -= dmg;
+        playSound('crit');
+        if (state.bossHp <= 0) {
+          state.gold += 250;
+          state.gems += 3;
+          state.bossMaxHp = Math.round(state.bossMaxHp * 1.4);
+          state.bossHp = state.bossMaxHp;
+          playSound('coin');
+          showToast('Vỡ Tảng Đá Cổ Đại! Nhận +250 Xu & +3 💎');
+        } else {
+          showToast(`Gây ${dmg} sát thương lên Boss!`);
+        }
+        saveState();
+        updateUI();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        state.muted = !state.muted;
+        saveState();
+        updateUI();
+      });
+
+      // Reset modal
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('btn-reset-open').addEventListener('click', () => resetModal.classList.remove('hidden'));
+      document.getElementById('btn-reset-cancel').addEventListener('click', () => resetModal.classList.add('hidden'));
+      document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        rushActive = false;
+        document.getElementById('rush-banner').classList.add('hidden');
+        resetModal.classList.add('hidden');
+        saveState();
+        updateUI();
+        showToast('Đã cài lại trò chơi!');
+      });
+
+      // Tab Switching
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          ['mine', 'upgrades', 'squad'].forEach(t => {
+            document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target);
+          });
+          document.querySelectorAll('.nav-btn').forEach(b => {
+            const active = b.getAttribute('data-tab') === target;
+            b.classList.toggle('bg-amber-500/15', active);
+            b.classList.toggle('text-amber-400', active);
+            b.classList.toggle('text-slate-400', !active);
+          });
+          if (target === 'mine') resizeCanvas();
+        });
+      });
+
+      // Game Tick (1s auto-mine + energy regen + rush spawner)
+      let tickCount = 0;
+      setInterval(() => {
+        tickCount++;
+        const maxS = getMaxStorage();
+        if (state.storageOre < maxS) {
+          state.storageOre = Math.min(maxS, state.storageOre + getAutoRate());
+        }
+        // Passive auto-drill depth damage
+        damageLayer(Math.max(1, Math.round(getAutoRate() * 2)), cw / 2, ch * 0.65, false);
+
+        // Fever countdown or combo decay
+        if (feverLeft > 0) {
+          feverLeft -= 1;
+          if (feverLeft === 0) comboPct = 0;
+        } else if (comboPct > 0) {
+          comboPct = Math.max(0, comboPct - 8);
+        }
+
+        // Energy regen every 15s
+        if (tickCount % 15 === 0 && state.energy < state.maxEnergy) {
+          state.energy += 1;
+        }
+
+        // Rush minigame countdown
+        if (rushActive) {
+          rushTimeLeft -= 1;
+          document.getElementById('rush-timer').textContent = `${rushTimeLeft}s`;
+          if (rushTimeLeft <= 0) {
+            rushActive = false;
+            rushTargets.length = 0;
+            document.getElementById('rush-banner').classList.add('hidden');
+            showToast('Hết giờ Săn Quặng!');
+          }
+        }
+
+        if (tickCount % 5 === 0) saveState();
+        updateUI();
+      }, 1000);
+
+      // Rush spawner every 450ms
+      setInterval(() => {
+        if (!rushActive) return;
+        const r = Math.random();
+        const type = r < 0.22 ? 'bomb' : r < 0.42 ? 'gem' : 'gold';
+        rushTargets.push({
+          x: 30 + Math.random() * (cw - 60),
+          y: -20,
+          vy: 2.2 + Math.random() * 2,
+          r: 20,
+          type
+        });
+      }, 450);
+
+      // Init
+      window.addEventListener('resize', resizeCanvas);
+      document.getElementById('btn-offline-ok').addEventListener('click', () => {
+        document.getElementById('offline-modal').classList.add('hidden');
+      });
+
+      window.addEventListener('load', () => {
+        try {
+          const tg = window.Telegram?.WebApp;
+          if (tg) {
+            tg.ready();
+            tg.expand();
+            const u = tg.initDataUnsafe?.user;
+            if (u?.username) {
+              document.getElementById('hud-username').textContent = '@' + u.username;
+            }
+          }
+        } catch (e) {}
+
+        // Calculate offline earnings if away > 15s
+        const elapsedSec = Math.floor((Date.now() - (state.lastSavedAt || Date.now())) / 1000);
+        if (elapsedSec >= 15) {
+          const maxS = getMaxStorage();
+          const gained = Math.min(maxS - state.storageOre, Math.floor(elapsedSec * getAutoRate() * 0.5));
+          if (gained > 0) {
+            state.storageOre += gained;
+            document.getElementById('offline-desc').textContent = `Trong lúc bạn vắng mặt (${elapsedSec}s), máy khoan tự động đã khai thác thêm ${gained} quặng vào kho.`;
+            document.getElementById('offline-modal').classList.remove('hidden');
+          }
+        }
+
+        resizeCanvas();
+        updateUI();
+        requestAnimationFrame(drawLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
+```
