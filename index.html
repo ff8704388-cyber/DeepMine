@@ -1644,27 +1644,76 @@
       return adsgramController;
     }
 
+    // Lý do lỗi gần nhất (hiện lên thông báo để biết vì sao quảng cáo không chạy)
+    let lastAdError = '';
+
     // Trả về true nếu người dùng xem xong quảng cáo (đủ điều kiện nhận thưởng)
     async function showAdsgramAd() {
+      lastAdError = '';
+      if (!window.Adsgram) { lastAdError = 'SDK chưa tải'; return false; }
       const ctrl = getAdsgramController();
-      if (!ctrl) return false;
+      if (!ctrl) { lastAdError = 'không khởi tạo được'; return false; }
       try {
         const result = await ctrl.show();
-        return !!(result && result.done);
+        if (result && result.done) return true;
+        lastAdError = 'chưa xem hết';
+        return false;
       } catch (e) {
-        return false; // no fill / lỗi / bỏ qua giữa chừng
+        const msg = (e && (e.description || e.message)) || '';
+        lastAdError = msg ? String(msg).slice(0, 40) : 'không có quảng cáo';
+        console.warn('Adsgram error:', e);
+        return false;
       }
     }
 
-    async function showMonetagAd() {
-      const fn = window['show_' + MONETAG_ZONE_ID];
-      if (typeof fn !== 'function') return false;
+    function getTelegramUserId() {
       try {
-        await fn(); // Rewarded interstitial: resolve khi xem xong
-        return true;
-      } catch (e) {
+        const u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+        return u && u.id ? String(u.id) : '';
+      } catch (e) { return ''; }
+    }
+
+    // Chờ SDK Monetag tải xong (tối đa ms mili-giây)
+    function waitForMonetagSdk(ms) {
+      return new Promise((resolve) => {
+        const t0 = Date.now();
+        (function check() {
+          if (typeof window['show_' + MONETAG_ZONE_ID] === 'function') return resolve(true);
+          if (Date.now() - t0 >= ms) return resolve(false);
+          setTimeout(check, 200);
+        })();
+      });
+    }
+
+    function monetagErrText(e) {
+      const msg = (e && (e.message || e.description)) || (typeof e === 'string' ? e : '');
+      return msg ? String(msg).slice(0, 40) : 'không có quảng cáo';
+    }
+
+    // Thử Rewarded Interstitial (kèm ymid = Telegram ID để postback khớp người chơi).
+    // Nếu lỗi ngay lập tức (không có quảng cáo) thì thử tiếp Rewarded Popup bằng cùng zone.
+    async function showMonetagAd() {
+      lastAdError = '';
+      if (!(await waitForMonetagSdk(4000))) {
+        lastAdError = 'SDK chưa tải (kiểm tra mã zone)';
         return false;
       }
+      const fn = window['show_' + MONETAG_ZONE_ID];
+      const uid = getTelegramUserId();
+      const attempts = [uid ? { ymid: uid } : undefined, 'pop'];
+      for (const arg of attempts) {
+        const t0 = Date.now();
+        try {
+          if (arg === undefined) await fn(); else await fn(arg);
+          return true;
+        } catch (e) {
+          lastAdError = monetagErrText(e);
+          console.warn('Monetag error:', arg, e);
+          // Người dùng đã thấy quảng cáo rồi tắt giữa chừng -> không phát thêm quảng cáo khác
+          if (Date.now() - t0 > 2500) return false;
+        }
+      }
+      return false;
     }
 
     async function playRewardedAd() {
@@ -1692,7 +1741,7 @@
       } else {
         document.getElementById('adWatchingBox').style.display = 'none';
         document.getElementById('adChoiceBox').style.display = 'flex';
-        showToast('📺 Chưa có quảng cáo hoặc bạn chưa xem hết. Thử lại sau nhé!');
+        showToast(`📺 Lỗi quảng cáo: ${lastAdError || 'không có quảng cáo'}`);
       }
     }
 
@@ -1753,7 +1802,7 @@
         persistState(true);
         queueRender();
       } else {
-        showToast(`📺 ${cfg.label} chưa có quảng cáo hoặc bạn chưa xem hết. Thử nút còn lại nhé!`);
+        showToast(`📺 ${cfg.label}: ${lastAdError || 'không có quảng cáo'}`);
       }
       updateAdRewardBtns();
     }
