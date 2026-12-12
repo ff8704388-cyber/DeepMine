@@ -46,6 +46,22 @@ export default async function handler(req, res) {
         UPDATE players SET gold = gold + ${earned}, storage_ore = 0, updated_at = NOW()
         WHERE telegram_id = ${tid} RETURNING *
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS daily_leaderboard (
+          telegram_id BIGINT NOT NULL,
+          username TEXT,
+          score_date DATE NOT NULL DEFAULT CURRENT_DATE,
+          score BIGINT NOT NULL DEFAULT 0,
+          reward_claimed BOOLEAN NOT NULL DEFAULT FALSE,
+          PRIMARY KEY (telegram_id, score_date)
+        )
+      `;
+      await sql`
+        INSERT INTO daily_leaderboard (telegram_id, username, score_date, score)
+        VALUES (${tid}, ${p.username || 'Thợ Mỏ'}, CURRENT_DATE, ${earned})
+        ON CONFLICT (telegram_id, score_date)
+        DO UPDATE SET score = daily_leaderboard.score + ${earned}, username = EXCLUDED.username
+      `;
       return res.status(200).json({ player: updated, earned });
     }
 
@@ -96,13 +112,125 @@ export default async function handler(req, res) {
     if (action === 'ad_reward') {
       const recent = await sql`SELECT id FROM ad_rewards WHERE telegram_id = ${tid} AND created_at > NOW() - INTERVAL '15 seconds' LIMIT 1`;
       if (recent.length > 0) return res.status(200).json({ player: p, deduplicated: true });
-      const zoneId = String(payload?.zone || '12469060');
+      const source = String(payload?.source || 'monetag');
+      const zoneId = String(payload?.zone || (source === 'adsgram' ? '65121' : '12469060'));
+      const gemsReward = source === 'adsgram' ? 2 : 20;
       await sql`INSERT INTO ad_rewards (telegram_id, zone_id, ymid) VALUES (${tid}, ${zoneId}, ${String(tid)})`;
       const [updated] = await sql`
-        UPDATE players SET gems = gems + 2, energy = LEAST(max_energy, energy + 5), gold = gold + 50, updated_at = NOW()
+        UPDATE players SET gems = gems + ${gemsReward}, energy = LEAST(max_energy, energy + 5), gold = gold + 50, updated_at = NOW()
         WHERE telegram_id = ${tid} RETURNING *
       `;
-      return res.status(200).json({ player: updated });
+      return res.status(200).json({ player: updated, gemsReward });
+    }
+
+    if (action === 'withdraw_zalopay') {
+      const phone = String(payload?.phone || '').trim();
+      const accountName = String(payload?.accountName || '').trim();
+      const gemsAmount = Math.floor(Number(payload?.gemsAmount || 0));
+      if (!/^[0-9]{9,11}$/.test(phone)) return res.status(400).json({ error: 'Số điện thoại ZaloPay không hợp lệ' });
+      if (!accountName) return res.status(400).json({ error: 'Vui lòng nhập tên tài khoản ZaloPay' });
+      if (gemsAmount < 100 || gemsAmount % 100 !== 0) {
+        return res.status(400).json({ error: 'Số kim cương rút tối thiểu 100 KC và là bội số của 100 (100 KC = 1 VND)' });
+      }
+      if (p.gems < gemsAmount) return res.status(400).json({ error: 'Không đủ Kim cương' });
+
+      const vndAmount = Math.floor(gemsAmount / 100);
+      await sql`
+        CREATE TABLE IF NOT EXISTS withdrawals (
+          id SERIAL PRIMARY KEY,
+          telegram_id BIGINT NOT NULL,
+          method TEXT NOT NULL DEFAULT 'ZaloPay',
+          phone TEXT NOT NULL,
+          account_name TEXT NOT NULL,
+          gems_spent INTEGER NOT NULL,
+          vnd_amount INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      const [updated] = await sql`
+        UPDATE players SET gems = gems - ${gemsAmount}, updated_at = NOW()
+        WHERE telegram_id = ${tid} AND gems >= ${gemsAmount} RETURNING *
+      `;
+      if (!updated) return res.status(400).json({ error: 'Không đủ Kim cương' });
+      const [withdrawal] = await sql`
+        INSERT INTO withdrawals (telegram_id, method, phone, account_name, gems_spent, vnd_amount)
+        VALUES (${tid}, 'ZaloPay', ${phone}, ${accountName}, ${gemsAmount}, ${vndAmount})
+        RETURNING *
+      `;
+      return res.status(200).json({ player: updated, withdrawal });
+    }
+
+    if (action === 'claim_referral') {
+      const referrerId = Number(payload?.referrerId);
+      if (!referrerId || Number.isNaN(referrerId) || referrerId === tid) {
+        return res.status(400).json({ error: 'Mã giới thiệu không hợp lệ' });
+      }
+      await sql`
+        CREATE TABLE IF NOT EXISTS referrals (
+          referred_id BIGINT PRIMARY KEY,
+          referrer_id BIGINT NOT NULL,
+          reward_gems INTEGER NOT NULL DEFAULT 500,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      const existing = await sql`SELECT referred_id FROM referrals WHERE referred_id = ${tid}`;
+      if (existing.length > 0) return res.status(400).json({ error: 'Bạn đã nhận thưởng giới thiệu trước đó' });
+      const [refPlayer] = await sql`SELECT telegram_id FROM players WHERE telegram_id = ${referrerId}`;
+      if (!refPlayer) return res.status(404).json({ error: 'Không tìm thấy người mời' });
+
+      await sql`
+        INSERT INTO referrals (referred_id, referrer_id, reward_gems)
+        VALUES (${tid}, ${referrerId}, 500)
+      `;
+      await sql`UPDATE players SET gems = gems + 500, updated_at = NOW() WHERE telegram_id = ${referrerId}`;
+      return res.status(200).json({ ok: true, rewardGems: 500 });
+    }
+
+    if (action === 'daily_leaderboard') {
+      await sql`
+        CREATE TABLE IF NOT EXISTS daily_leaderboard (
+          telegram_id BIGINT NOT NULL,
+          username TEXT,
+          score_date DATE NOT NULL DEFAULT CURRENT_DATE,
+          score BIGINT NOT NULL DEFAULT 0,
+          reward_claimed BOOLEAN NOT NULL DEFAULT FALSE,
+          PRIMARY KEY (telegram_id, score_date)
+        )
+      `;
+      const top10 = await sql`
+        SELECT telegram_id, username, score
+        FROM daily_leaderboard
+        WHERE score_date = CURRENT_DATE
+        ORDER BY score DESC
+        LIMIT 10
+      `;
+      return res.status(200).json({ top10 });
+    }
+
+    if (action === 'claim_daily_top1') {
+      const [yesterdayTop1] = await sql`
+        SELECT telegram_id, reward_claimed
+        FROM daily_leaderboard
+        WHERE score_date = CURRENT_DATE - INTERVAL '1 day'
+        ORDER BY score DESC
+        LIMIT 1
+      `;
+      if (!yesterdayTop1 || Number(yesterdayTop1.telegram_id) !== tid) {
+        return res.status(400).json({ error: 'Bạn không phải Top 1 ngày hôm qua' });
+      }
+      if (yesterdayTop1.reward_claimed) {
+        return res.status(400).json({ error: 'Đã nhận thưởng Top 1 hôm qua rồi' });
+      }
+      await sql`
+        UPDATE daily_leaderboard SET reward_claimed = TRUE
+        WHERE telegram_id = ${tid} AND score_date = CURRENT_DATE - INTERVAL '1 day'
+      `;
+      const [updated] = await sql`
+        UPDATE players SET gems = gems + 500, updated_at = NOW()
+        WHERE telegram_id = ${tid} RETURNING *
+      `;
+      return res.status(200).json({ player: updated, rewardGems: 500 });
     }
 
     if (action === 'prestige') {
