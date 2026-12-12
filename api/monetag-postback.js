@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     const recent = await sql`SELECT id FROM ad_rewards WHERE telegram_id = ${tid} AND created_at > NOW() - INTERVAL '15 seconds' LIMIT 1`;
     if (recent.length > 0) return res.status(200).json({ ok: true, deduplicated: true });
 
-    await sql`INSERT INTO ad_rewards (telegram_id, zone_id, ymid) VALUES (${tid}, ${String(zone_id || '3616603')}, ${String(ymid || '')})`;
+    await sql`INSERT INTO ad_rewards (telegram_id, zone_id, ymid) VALUES (${tid}, ${String(zone_id || '12469060')}, ${String(ymid || '')})`;
     await sql`
       UPDATE players SET gems = gems + 2, energy = LEAST(max_energy, energy + 5), gold = gold + 50, updated_at = NOW()
       WHERE telegram_id = ${tid}
