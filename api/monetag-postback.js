@@ -2,7 +2,10 @@ import { neon } from '@neondatabase/serverless';
 
 export default async function handler(req, res) {
   try {
-    const { ymid, zone_id, telegram_id } = req.query;
+    const { ymid, zone_id, telegram_id, secret } = req.query;
+    if (process.env.MONETAG_SECRET && secret !== process.env.MONETAG_SECRET) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
     const tid = Number(telegram_id || ymid);
     if (!tid || Number.isNaN(tid)) return res.status(400).json({ error: 'Missing valid telegram_id' });
 
