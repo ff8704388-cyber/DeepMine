@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -851,6 +850,9 @@
       transition: width 0.25s linear;
     }
   </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <script src="//libtl.com/sdk.js" data-zone="3616603" data-sdk="show_3616603"></script>
 </head>
 <body data-theme="gold">
   <div class="app-shell">
@@ -944,6 +946,16 @@
         <button id="cryoBtn" class="btn btn-cryo" onclick="activateCryoDrill()">
           ❄️ Siêu Khoan Băng Giá: x3 Tốc Độ & 0% Nhiệt (3 ⚡)
         </button>
+
+        <!-- Xem quảng cáo nhận thưởng: 2 nút riêng -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button id="adsgramBtn" class="btn btn-theme" style="padding: 10px 6px; font-size: 12px;" onclick="watchAdForReward('adsgram')">
+            📺 Adsgram
+          </button>
+          <button id="monetagBtn" class="btn btn-theme" style="padding: 10px 6px; font-size: 12px;" onclick="watchAdForReward('monetag')">
+            🎬 Monetag
+          </button>
+        </div>
 
         <!-- Hệ thống Nhiệt độ & Quá nhiệt -->
         <div id="heatBox" class="heat-box">
@@ -1325,6 +1337,8 @@
       theme: 'gold',
       fxOn: true,
       adChestDropsCount: 0,
+      lastAdsgramAt: 0,
+      lastMonetagAt: 0,
       lastDailyDate: ''
     };
 
@@ -1616,29 +1630,135 @@
       queueRender();
     }
 
-    function startWatchChestAd() {
+    // ===== QUẢNG CÁO THẬT: Adsgram (block 65121) -> dự phòng Monetag (zone 3616603) =====
+    const ADSGRAM_BLOCK_ID = '65121';
+    const MONETAG_ZONE_ID = '3616603';
+    let adsgramController = null;
+    let isAdShowing = false;
+
+    function getAdsgramController() {
+      if (adsgramController) return adsgramController;
+      try {
+        if (window.Adsgram) adsgramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+      } catch (e) { adsgramController = null; }
+      return adsgramController;
+    }
+
+    // Trả về true nếu người dùng xem xong quảng cáo (đủ điều kiện nhận thưởng)
+    async function showAdsgramAd() {
+      const ctrl = getAdsgramController();
+      if (!ctrl) return false;
+      try {
+        const result = await ctrl.show();
+        return !!(result && result.done);
+      } catch (e) {
+        return false; // no fill / lỗi / bỏ qua giữa chừng
+      }
+    }
+
+    async function showMonetagAd() {
+      const fn = window['show_' + MONETAG_ZONE_ID];
+      if (typeof fn !== 'function') return false;
+      try {
+        await fn(); // Rewarded interstitial: resolve khi xem xong
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function playRewardedAd() {
+      if (isAdShowing) return false;
+      isAdShowing = true;
+      try {
+        if (await showAdsgramAd()) return true;
+        if (await showMonetagAd()) return true;
+        return false;
+      } finally {
+        isAdShowing = false;
+      }
+    }
+
+    async function startWatchChestAd() {
+      if (isAdShowing) return;
       document.getElementById('adChoiceBox').style.display = 'none';
       document.getElementById('adWatchingBox').style.display = 'flex';
+      document.getElementById('adCountdownSec').textContent = '...';
+      document.getElementById('adProgressFill').style.width = '40%';
 
-      let secLeft = 5;
-      const secEl = document.getElementById('adCountdownSec');
-      const fillEl = document.getElementById('adProgressFill');
-      secEl.textContent = secLeft;
-      fillEl.style.width = '0%';
-
-      clearInterval(adWatchTimer);
-      adWatchTimer = setInterval(() => {
-        secLeft -= 1;
-        const pct = Math.min(100, ((5 - secLeft) / 5) * 100);
-        fillEl.style.width = pct + '%';
-        secEl.textContent = Math.max(0, secLeft);
-
-        if (secLeft <= 0) {
-          clearInterval(adWatchTimer);
-          claimChestReward(3);
-        }
-      }, 1000);
+      const ok = await playRewardedAd();
+      if (ok) {
+        claimChestReward(3);
+      } else {
+        document.getElementById('adWatchingBox').style.display = 'none';
+        document.getElementById('adChoiceBox').style.display = 'flex';
+        showToast('📺 Chưa có quảng cáo hoặc bạn chưa xem hết. Thử lại sau nhé!');
+      }
     }
+
+    // ===== 2 NÚT XEM QUẢNG CÁO NHẬN THƯỞNG: Adsgram & Monetag (mỗi nút có hồi chiêu riêng) =====
+    const AD_REWARD_COOLDOWN_SEC = 180;
+    const AD_REWARD_GEMS = 2;
+    const AD_REWARD_STAMINA = 5;
+    const AD_SOURCES = {
+      adsgram: { btnId: 'adsgramBtn', stateKey: 'lastAdsgramAt', label: 'Adsgram', icon: '📺', show: () => showAdsgramAd() },
+      monetag: { btnId: 'monetagBtn', stateKey: 'lastMonetagAt', label: 'Monetag', icon: '🎬', show: () => showMonetagAd() }
+    };
+
+    function getAdCooldownLeft(src) {
+      const passed = Math.floor((Date.now() - (state[AD_SOURCES[src].stateKey] || 0)) / 1000);
+      return Math.max(0, AD_REWARD_COOLDOWN_SEC - passed);
+    }
+
+    function updateAdRewardBtns() {
+      Object.keys(AD_SOURCES).forEach((src) => {
+        const cfg = AD_SOURCES[src];
+        const btn = document.getElementById(cfg.btnId);
+        if (!btn) return;
+        const left = getAdCooldownLeft(src);
+        if (isAdShowing) {
+          btn.disabled = true;
+          btn.textContent = `${cfg.icon} Đang tải...`;
+        } else if (left > 0) {
+          btn.disabled = true;
+          btn.textContent = `⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        } else {
+          btn.disabled = false;
+          btn.textContent = `${cfg.icon} ${cfg.label} +${AD_REWARD_GEMS}💎 +${AD_REWARD_STAMINA}⚡`;
+        }
+      });
+    }
+
+    async function watchAdForReward(src) {
+      const cfg = AD_SOURCES[src];
+      if (!cfg || isAdShowing) return;
+      if (getAdCooldownLeft(src) > 0) {
+        showToast('⏳ Quảng cáo chưa sẵn sàng, đợi chút nhé!');
+        return;
+      }
+      isAdShowing = true;
+      updateAdRewardBtns();
+      let ok = false;
+      try {
+        ok = await cfg.show();
+      } finally {
+        isAdShowing = false;
+      }
+      if (ok) {
+        state.gems += AD_REWARD_GEMS;
+        state.stamina = Math.min(10, state.stamina + AD_REWARD_STAMINA);
+        state[cfg.stateKey] = Date.now();
+        playTone('coin');
+        showToast(`🎉 ${cfg.label}: nhận +${AD_REWARD_GEMS} 💎 & +${AD_REWARD_STAMINA} ⚡!`);
+        persistState(true);
+        queueRender();
+      } else {
+        showToast(`📺 ${cfg.label} chưa có quảng cáo hoặc bạn chưa xem hết. Thử nút còn lại nhé!`);
+      }
+      updateAdRewardBtns();
+    }
+
+    setInterval(updateAdRewardBtns, 1000);
 
     function toggleAutoMine() {
       isAutoMining = !isAutoMining;
@@ -2201,4 +2321,3 @@
   </script>
 </body>
 </html>
-```
