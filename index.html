@@ -701,7 +701,116 @@
       min-height: 28px;
     }
 
-    /* Thanh điều hướng 4 trang dưới cùng */
+
+    .settings-icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: #f8fafc;
+      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .settings-icon-btn.active {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .bottom-tabs {
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 6px 12px;
+    }
+    .tab-btn {
+      font-size: 10px;
+      padding: 6px 2px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+    .form-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .form-input {
+      width: 100%;
+      background: rgba(9, 13, 23, 0.85);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+    .quick-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+    .quick-pill-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--card-border);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(9, 13, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .lb-row.top1 {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(9, 13, 23, 0.78));
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    .lb-row.me {
+      border-color: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
+    }
+    .ref-box {
+      background: rgba(9, 13, 23, 0.85);
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: #fde047;
+      word-break: break-all;
+      margin: 8px 0;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    /* Thanh điều hướng 5 trang dưới cùng */
     .bottom-tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -868,6 +977,7 @@
       <div class="currency-pills">
         <div class="pill">🪙 <span id="headerCoins">2.500</span></div>
         <div class="pill">💎 <span id="headerGems">10</span></div>
+        <button id="headerSettingsBtn" class="settings-icon-btn" title="Cài đặt" onclick="switchTab('tab-settings', this)">⚙️</button>
       </div>
     </header>
 
@@ -990,11 +1100,11 @@
         <!-- Nút Bắt đầu đào & Thu hoạch & Bán -->
         <div class="two-cols">
           <button id="toggleMineBtn" class="btn btn-theme" onclick="toggleAutoMine()">🚀 Bắt đầu đào</button>
-          <button id="harvestBtn" class="btn btn-dark" onclick="harvestAndSell()">💰 Thu hoạch & Bán</button>
+          <button id="harvestBtn" class="btn btn-dark" onclick="harvestAndSell()">💰 Thu hoạch & Bán (QC)</button>
         </div>
 
         <div class="two-cols">
-          <button class="btn btn-dark" onclick="claimDailyBonus()">📅 Điểm danh (+500 Xu)</button>
+          <button class="btn btn-dark" onclick="claimDailyBonus()">📅 Điểm danh (+500 Xu • QC)</button>
           <button class="btn btn-dark" onclick="refillStaminaWithGems()">⚡ Hồi thể lực (5 💎)</button>
         </div>
       </section>
@@ -1092,7 +1202,112 @@
         <div id="skinGrid" class="skin-grid"></div>
       </section>
 
-      <!-- TAB 4: CÀI ĐẶT -->
+      <!-- TAB 4: ĐUA TOP & MỜI BẠN -->
+      <section id="tab-events" class="tab-page">
+        <div>
+          <h3 class="sec-title">🏆 Đua Top 1 Ngày & Mời Bạn</h3>
+          <p class="sec-sub">Đua top nhận 500 💎 mỗi ngày & mời bạn nhận ngay 500 💎</p>
+        </div>
+
+        <!-- Mời bạn nhận 500kc -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13.5px; font-weight: 800; color: #fde047;">🤝 Mời Bạn Nhận +500 💎</span>
+            <span class="lv-badge">Đã mời: <span id="refCountTxt">0</span></span>
+          </div>
+          <p style="font-size: 11.5px; color: #cbd5e1; margin-top: 5px; line-height: 1.4;">
+            Chia sẻ liên kết mời bên dưới. Mỗi người bạn tham gia thành công bạn nhận ngay <strong>+500 💎</strong>!
+          </p>
+          <div id="myRefLinkBox" class="ref-box">https://t.me/DeepMindMinerBot?startapp=ref_...</div>
+          <div class="two-cols">
+            <button class="btn btn-theme" onclick="copyInviteLink()">📋 Sao chép link</button>
+            <button class="btn btn-gem" onclick="shareInviteLink()">✈️ Chia sẻ bạn</button>
+          </div>
+          <div style="margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.08);">
+            <div class="form-label" style="margin-bottom: 5px;">🎁 Nhập mã mời của bạn bè (Nhận +500 💎)</div>
+            <div style="display: flex; gap: 6px;">
+              <input id="refInputCode" type="text" class="form-input" placeholder="Nhập mã mời (VD: DM888888)" style="padding: 8px 10px;" />
+              <button class="btn btn-dark" style="white-space: nowrap;" onclick="claimFriendReferral()">Nhận 500💎</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Đua Top 1 Ngày (10 Top, Top 1 = 500kc) -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 13.5px; font-weight: 800; color: #38bdf8;">🔥 Đua Top 1 Ngày (10 Top)</span>
+            <span id="dailyCountdownTxt" class="lv-badge">⏳ 00:00:00</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #cbd5e1; margin-bottom: 8px;">
+            <span>👑 Top 1 nhận: <strong style="color: #fde047;">+500 💎</strong></span>
+            <span>Điểm hôm nay: <strong id="myDailyScoreTxt" style="color: #38bdf8;">0</strong></span>
+          </div>
+          <div id="dailyTopClaimBox" style="display: none; margin-bottom: 8px;">
+            <button class="btn btn-theme" style="width: 100%;" onclick="claimDailyTop1Reward()">
+              🏆 Nhận thưởng Top 1 hôm qua (+500 💎)
+            </button>
+          </div>
+          <div id="dailyLeaderboardList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: RÚT TIỀN ZALOPAY -->
+      <section id="tab-withdraw" class="tab-page">
+        <div>
+          <h3 class="sec-title">💸 Rút Tiền ZaloPay</h3>
+          <p class="sec-sub">Tỷ lệ quy đổi cố định: <strong>100 💎 = 1 VND</strong></p>
+        </div>
+
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-size: 11.5px; color: #94a3b8;">Số dư Kim Cương khả dụng</div>
+            <div style="font-size: 20px; font-weight: 900; color: #38bdf8; margin-top: 2px;">
+              💎 <span id="wdGemsBalance">0</span>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 11.5px; color: #94a3b8;">Quy đổi tối đa</div>
+            <div style="font-size: 16px; font-weight: 800; color: #fde047; margin-top: 2px;">
+              <span id="wdVndBalance">0</span> VND
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">📱 Số điện thoại ZaloPay</label>
+            <input id="wdPhone" type="tel" class="form-input" placeholder="Nhập SĐT đăng ký ZaloPay (VD: 0912345678)" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">👤 Tên tài khoản ZaloPay</label>
+            <input id="wdName" type="text" class="form-input" placeholder="Nhập họ tên chủ tài khoản" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">💎 Số Kim Cương muốn rút (bội số 100)</label>
+            <input id="wdGemsInput" type="number" min="100" step="100" value="100" class="form-input" oninput="updateWithdrawPreview()" />
+          </div>
+          <div class="quick-pills">
+            <button class="quick-pill-btn" onclick="setWithdrawAmount(100)">100 💎</button>
+            <button class="quick-pill-btn" onclick="setWithdrawAmount(500)">500 💎</button>
+            <button class="quick-pill-btn" onclick="setWithdrawAmount(1000)">1.000 💎</button>
+            <button class="quick-pill-btn" onclick="setWithdrawAmount('max')">Tối đa</button>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; color: #fde047;">
+            <span>Số tiền nhận về ZaloPay:</span>
+            <span id="wdPreviewVnd">1 VND</span>
+          </div>
+          <button class="btn btn-theme" style="width: 100%; padding: 11px;" onclick="submitZaloPayWithdraw()">
+            💸 Xác nhận rút về ZaloPay
+          </button>
+        </div>
+
+        <div class="card">
+          <div style="font-size: 13px; font-weight: 800; margin-bottom: 6px;">📜 Lịch sử rút tiền</div>
+          <div id="withdrawHistoryList" style="font-size: 12px; color: #94a3b8;">Chưa có giao dịch rút tiền nào.</div>
+        </div>
+      </section>
+
+      <!-- TAB 6: CÀI ĐẶT -->
       <section id="tab-settings" class="tab-page">
         <div>
           <h3 class="sec-title">⚙️ Cài Đặt & Chủ Đề Giao Diện</h3>
@@ -1138,7 +1353,7 @@
       </section>
     </main>
 
-    <!-- Thanh điều hướng 4 trang -->
+    <!-- Thanh điều hướng 5 trang -->
     <nav class="bottom-tabs">
       <button class="tab-btn active" onclick="switchTab('tab-mine', this)">
         <span class="ico">⛏️</span>
@@ -1150,11 +1365,15 @@
       </button>
       <button class="tab-btn" onclick="switchTab('tab-skin', this)">
         <span class="ico">🎨</span>
-        <span>Chọn Skin</span>
+        <span>Skin</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('tab-settings', this)">
-        <span class="ico">⚙️</span>
-        <span>Cài đặt</span>
+      <button class="tab-btn" onclick="switchTab('tab-events', this)">
+        <span class="ico">🏆</span>
+        <span>Top & Mời</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab-withdraw', this)">
+        <span class="ico">💸</span>
+        <span>Rút tiền</span>
       </button>
     </nav>
   </div>
@@ -1339,7 +1558,14 @@
       adChestDropsCount: 0,
       lastAdsgramAt: 0,
       lastMonetagAt: 0,
-      lastDailyDate: ''
+      lastDailyDate: '',
+      myRefCode: '',
+      refCount: 0,
+      claimedRefCode: '',
+      dailyScore: 0,
+      dailyDate: '',
+      canClaimYesterdayTop1: false,
+      withdrawHistory: []
     };
 
     function loadSavedState() {
@@ -1745,13 +1971,12 @@
       }
     }
 
-    // ===== 2 NÚT XEM QUẢNG CÁO NHẬN THƯỞNG: Adsgram & Monetag (mỗi nút có hồi chiêu riêng) =====
+    // ===== 2 NÚT XEM QUẢNG CÁO NHẬN THƯỞNG: Adsgram (+2💎) & Monetag (+20💎) =====
     const AD_REWARD_COOLDOWN_SEC = 180;
-    const AD_REWARD_GEMS = 2;
     const AD_REWARD_STAMINA = 5;
     const AD_SOURCES = {
-      adsgram: { btnId: 'adsgramBtn', stateKey: 'lastAdsgramAt', label: 'Adsgram', icon: '📺', show: () => showAdsgramAd() },
-      monetag: { btnId: 'monetagBtn', stateKey: 'lastMonetagAt', label: 'Monetag', icon: '🎬', show: () => showMonetagAd() }
+      adsgram: { btnId: 'adsgramBtn', stateKey: 'lastAdsgramAt', label: 'Adsgram', icon: '📺', gems: 2, show: () => showAdsgramAd() },
+      monetag: { btnId: 'monetagBtn', stateKey: 'lastMonetagAt', label: 'Monetag', icon: '🎬', gems: 20, show: () => showMonetagAd() }
     };
 
     function getAdCooldownLeft(src) {
@@ -1773,7 +1998,7 @@
           btn.textContent = `⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
         } else {
           btn.disabled = false;
-          btn.textContent = `${cfg.icon} ${cfg.label} +${AD_REWARD_GEMS}💎 +${AD_REWARD_STAMINA}⚡`;
+          btn.textContent = `${cfg.icon} ${cfg.label} +${cfg.gems}💎 +${AD_REWARD_STAMINA}⚡`;
         }
       });
     }
@@ -1794,17 +2019,36 @@
         isAdShowing = false;
       }
       if (ok) {
-        state.gems += AD_REWARD_GEMS;
+        state.gems += cfg.gems;
         state.stamina = Math.min(10, state.stamina + AD_REWARD_STAMINA);
         state[cfg.stateKey] = Date.now();
         playTone('coin');
-        showToast(`🎉 ${cfg.label}: nhận +${AD_REWARD_GEMS} 💎 & +${AD_REWARD_STAMINA} ⚡!`);
+        showToast(`🎉 ${cfg.label}: nhận +${cfg.gems} 💎 & +${AD_REWARD_STAMINA} ⚡!`);
         persistState(true);
         queueRender();
       } else {
         showToast(`📺 ${cfg.label}: ${lastAdError || 'không có quảng cáo'}`);
       }
       updateAdRewardBtns();
+    }
+
+    // Helper: Bắt buộc xem quảng cáo Monetag trước khi thực hiện hành động (Điểm danh, Bán, Mua bằng Xu)
+    async function runWithMonetagAd(actionName) {
+      if (isAdShowing) return false;
+      isAdShowing = true;
+      updateAdRewardBtns();
+      showToast(`🎬 Đang mở quảng cáo Monetag để ${actionName}...`);
+      let ok = false;
+      try {
+        ok = await showMonetagAd();
+      } finally {
+        isAdShowing = false;
+        updateAdRewardBtns();
+      }
+      if (!ok) {
+        showToast(`📺 Cần xem hết QC Monetag để ${actionName}! (${lastAdError || 'chưa hoàn tất'})`);
+      }
+      return ok;
     }
 
     setInterval(updateAdRewardBtns, 1000);
@@ -1815,14 +2059,19 @@
       queueRender();
     }
 
-    function harvestAndSell() {
+    async function harvestAndSell() {
       if (state.storage <= 0) {
         showToast('📦 Kho chứa đang trống, chưa có quặng để bán');
         return;
       }
+      const ok = await runWithMonetagAd('bán quặng');
+      if (!ok) return;
+
+      ensureDailyRaceDate();
       const stats = computeStats();
       const earned = Math.floor(state.storage * stats.orePrice);
       state.coins += earned;
+      state.dailyScore = (state.dailyScore || 0) + earned;
       state.storage = 0;
       playTone('coin');
       triggerHaptic();
@@ -1894,12 +2143,15 @@
       queueRender();
     }
 
-    function claimDailyBonus() {
+    async function claimDailyBonus() {
       const today = new Date().toISOString().slice(0, 10);
       if (state.lastDailyDate === today) {
         showToast('📅 Bạn đã nhận thưởng điểm danh hôm nay rồi');
         return;
       }
+      const ok = await runWithMonetagAd('điểm danh');
+      if (!ok) return;
+
       state.lastDailyDate = today;
       state.coins += 500;
       playTone('coin');
@@ -1926,12 +2178,16 @@
       queueRender();
     }
 
-    function buyUpgrade(type) {
+    async function buyUpgrade(type) {
       const cost = getUpgradeCost(type);
       if (state.coins < cost) {
         showToast('⚠️ Chưa đủ Xu để nâng cấp');
         return;
       }
+      const ok = await runWithMonetagAd('mua nâng cấp bằng Xu');
+      if (!ok) return;
+
+      if (state.coins < cost) return;
       state.coins -= cost;
       if (type === 'engine') state.lvEngine += 1;
       else if (type === 'diamondHead') state.lvDiamondHead += 1;
@@ -1949,12 +2205,16 @@
       queueRender();
     }
 
-    function craftGem() {
+    async function craftGem() {
       const cost = getGemCraftCost();
       if (state.coins < cost) {
         showToast(`⚠️ Cần ${cost.toLocaleString('vi-VN')} Xu để đúc 1 Đá quý`);
         return;
       }
+      const ok = await runWithMonetagAd('đúc Đá quý bằng Xu');
+      if (!ok) return;
+
+      if (state.coins < cost) return;
       state.coins -= cost;
       state.gems += 1;
       state.gemCrafts = (state.gemCrafts || 0) + 1;
@@ -1965,7 +2225,7 @@
       queueRender();
     }
 
-    function handleSkinAction(skinId) {
+    async function handleSkinAction(skinId) {
       const skin = DRILL_SKINS.find(s => s.id === skinId);
       if (!skin) return;
 
@@ -1983,6 +2243,9 @@
           showToast('⚠️ Chưa đủ Xu để mở khóa trang phục này');
           return;
         }
+        const ok = await runWithMonetagAd('mua Skin bằng Xu');
+        if (!ok) return;
+        if (state.coins < skin.cost) return;
         state.coins -= skin.cost;
       } else {
         if (state.gems < skin.cost) {
@@ -2024,7 +2287,7 @@
     function switchTab(tabId, btnEl) {
       currentTab = tabId;
       document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-btn, .settings-icon-btn').forEach(b => b.classList.remove('active'));
       const target = document.getElementById(tabId);
       if (target) target.classList.add('active');
       if (btnEl) btnEl.classList.add('active');
@@ -2228,6 +2491,16 @@
         renderSkinCatalog();
       }
 
+      // Tab Top & Mời bạn
+      if (currentTab === 'tab-events') {
+        renderEventsTab();
+      }
+
+      // Tab Rút tiền ZaloPay
+      if (currentTab === 'tab-withdraw') {
+        renderWithdrawTab();
+      }
+
       // Tab Cài đặt
       const fxBtn = document.getElementById('fxBtn');
       if (fxBtn) fxBtn.textContent = state.fxOn ? 'Bật' : 'Tắt';
@@ -2354,6 +2627,265 @@
       queueRender();
     }, 1000);
 
+
+    // ===== MỜI BẠN (+500 💎) =====
+    function getMyRefCode() {
+      if (state.myRefCode) return state.myRefCode;
+      const uid = getTelegramUserId();
+      state.myRefCode = uid ? 'DM' + uid : 'DM' + Math.floor(100000 + Math.random() * 900000);
+      persistState(true);
+      return state.myRefCode;
+    }
+
+    function getMyInviteLink() {
+      const code = getMyRefCode();
+      return `https://t.me/DeepMindMinerBot?startapp=${code}`;
+    }
+
+    function copyInviteLink() {
+      const link = getMyInviteLink();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          showToast('📋 Đã sao chép link mời bạn bè!');
+        }).catch(() => showToast('📋 Link mời: ' + link));
+      } else {
+        showToast('📋 Link mời: ' + link);
+      }
+    }
+
+    function shareInviteLink() {
+      const link = getMyInviteLink();
+      const text = encodeURIComponent('⛏️ Tham gia đào mỏ DeepMind cùng mình để nhận ngay +500 💎!');
+      const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+          window.Telegram.WebApp.openTelegramLink(tgUrl);
+          return;
+        }
+      } catch (e) {}
+      window.open(tgUrl, '_blank');
+    }
+
+    function claimFriendReferral() {
+      const inputEl = document.getElementById('refInputCode');
+      const code = (inputEl ? inputEl.value : '').trim().toUpperCase();
+      if (!code || code.length < 4) {
+        showToast('⚠️ Vui lòng nhập mã mời hợp lệ');
+        return;
+      }
+      if (code === getMyRefCode().toUpperCase()) {
+        showToast('⚠️ Không thể tự nhập mã mời của chính mình');
+        return;
+      }
+      if (state.claimedRefCode) {
+        showToast('⚠️ Bạn đã nhận thưởng mã mời trước đó rồi');
+        return;
+      }
+      state.claimedRefCode = code;
+      state.refCount = (state.refCount || 0) + 1;
+      state.gems += 500;
+      playTone('coin');
+      triggerHaptic();
+      showToast('🎉 Nhập mã mời thành công! Nhận +500 💎!');
+      if (inputEl) inputEl.value = '';
+      persistState(true);
+      queueRender();
+    }
+
+    // ===== ĐUA TOP 1 NGÀY (10 TOP • TOP 1 NHẬN 500 💎) =====
+    const DAILY_BOT_MINERS = [
+      { id: 'b1', name: 'Thợ Mỏ Rồng Lửa', base: 18500 },
+      { id: 'b2', name: 'Huyền Thoại Khoan', base: 14200 },
+      { id: 'b3', name: 'Vua Kim Cương', base: 11800 },
+      { id: 'b4', name: 'Chiến Cơ Titan', base: 9400 },
+      { id: 'b5', name: 'Khoan Thần Tốc', base: 7200 },
+      { id: 'b6', name: 'Bão Tố Hầm Mỏ', base: 5600 },
+      { id: 'b7', name: 'Sát Thủ Đá Quý', base: 4100 },
+      { id: 'b8', name: 'Thợ Mỏ Chăm Chỉ', base: 2800 },
+      { id: 'b9', name: 'Tân Binh Vàng', base: 1500 },
+      { id: 'b10', name: 'Đào Xuyên Đêm', base: 800 }
+    ];
+
+    function getTodayDateStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function ensureDailyRaceDate() {
+      const today = getTodayDateStr();
+      if (!state.dailyDate) {
+        state.dailyDate = today;
+        return;
+      }
+      if (state.dailyDate !== today) {
+        const yesterdayLeader = getComputedLeaderboard()[0];
+        if (yesterdayLeader && yesterdayLeader.isMe) {
+          state.canClaimYesterdayTop1 = true;
+        }
+        state.dailyDate = today;
+        state.dailyScore = 0;
+        persistState(true);
+      }
+    }
+
+    function getComputedLeaderboard() {
+      const now = new Date();
+      const dayProgress = (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400;
+      const list = DAILY_BOT_MINERS.map(b => ({
+        name: b.name,
+        score: Math.floor(b.base * (0.25 + 0.75 * dayProgress)),
+        isMe: false
+      }));
+      list.push({
+        name: 'Bạn (Thợ Mỏ)',
+        score: Math.floor(state.dailyScore || 0),
+        isMe: true
+      });
+      list.sort((a, b) => b.score - a.score);
+      return list.slice(0, 10);
+    }
+
+    function claimDailyTop1Reward() {
+      if (!state.canClaimYesterdayTop1) return;
+      state.canClaimYesterdayTop1 = false;
+      state.gems += 500;
+      playTone('coin');
+      triggerHaptic();
+      showToast('👑 Chúc mừng Top 1 ngày! Nhận +500 💎!');
+      persistState(true);
+      queueRender();
+    }
+
+    function renderEventsTab() {
+      ensureDailyRaceDate();
+      const refBox = document.getElementById('myRefLinkBox');
+      if (refBox) refBox.textContent = getMyInviteLink();
+      const refCountTxt = document.getElementById('refCountTxt');
+      if (refCountTxt) refCountTxt.textContent = state.refCount || 0;
+
+      const myScoreEl = document.getElementById('myDailyScoreTxt');
+      if (myScoreEl) myScoreEl.textContent = Math.floor(state.dailyScore || 0).toLocaleString('vi-VN');
+
+      const claimBox = document.getElementById('dailyTopClaimBox');
+      if (claimBox) claimBox.style.display = state.canClaimYesterdayTop1 ? 'block' : 'none';
+
+      const now = new Date();
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      const secLeft = Math.max(0, Math.floor((midnight - now) / 1000));
+      const hh = String(Math.floor(secLeft / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((secLeft % 3600) / 60)).padStart(2, '0');
+      const ss = String(secLeft % 60).padStart(2, '0');
+      const cdEl = document.getElementById('dailyCountdownTxt');
+      if (cdEl) cdEl.textContent = `⏳ ${hh}:${mm}:${ss}`;
+
+      const lbEl = document.getElementById('dailyLeaderboardList');
+      if (lbEl) {
+        const top10 = getComputedLeaderboard();
+        lbEl.innerHTML = top10.map((item, idx) => {
+          const rank = idx + 1;
+          const medal = rank === 1 ? '👑 #1' : rank === 2 ? '🥈 #2' : rank === 3 ? '🥉 #3' : `#${rank}`;
+          const rewardTag = rank === 1 ? '<span style="color:#fde047; font-size:10.5px; margin-left:4px;">(+500💎)</span>' : '';
+          return `
+            <div class="lb-row ${rank === 1 ? 'top1' : ''} ${item.isMe ? 'me' : ''}">
+              <div><strong>${medal}</strong> ${item.name}${rewardTag}</div>
+              <strong style="color: #38bdf8;">${item.score.toLocaleString('vi-VN')}</strong>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // ===== RÚT TIỀN ZALOPAY (100 💎 = 1 VND) =====
+    function setWithdrawAmount(val) {
+      const input = document.getElementById('wdGemsInput');
+      if (!input) return;
+      if (val === 'max') {
+        const maxMultiple = Math.floor(state.gems / 100) * 100;
+        input.value = Math.max(100, maxMultiple);
+      } else {
+        input.value = val;
+      }
+      updateWithdrawPreview();
+    }
+
+    function updateWithdrawPreview() {
+      const input = document.getElementById('wdGemsInput');
+      const preview = document.getElementById('wdPreviewVnd');
+      if (!input || !preview) return;
+      const gemsAmt = Math.max(0, Math.floor(Number(input.value || 0)));
+      const vnd = Math.floor(gemsAmt / 100);
+      preview.textContent = `${vnd.toLocaleString('vi-VN')} VND`;
+    }
+
+    function submitZaloPayWithdraw() {
+      const phone = (document.getElementById('wdPhone')?.value || '').trim();
+      const name = (document.getElementById('wdName')?.value || '').trim();
+      const gemsAmt = Math.floor(Number(document.getElementById('wdGemsInput')?.value || 0));
+
+      if (!/^[0-9]{9,11}$/.test(phone)) {
+        showToast('⚠️ Số điện thoại ZaloPay không hợp lệ (9-11 số)');
+        return;
+      }
+      if (!name) {
+        showToast('⚠️ Vui lòng nhập tên tài khoản ZaloPay');
+        return;
+      }
+      if (gemsAmt < 100 || gemsAmt % 100 !== 0) {
+        showToast('⚠️ Rút tối thiểu 100 💎 và là bội số của 100 (100 💎 = 1 VND)');
+        return;
+      }
+      if (state.gems < gemsAmt) {
+        showToast('⚠️ Số dư Kim Cương không đủ');
+        return;
+      }
+
+      const vnd = Math.floor(gemsAmt / 100);
+      state.gems -= gemsAmt;
+      if (!Array.isArray(state.withdrawHistory)) state.withdrawHistory = [];
+      state.withdrawHistory.unshift({
+        id: Date.now(),
+        phone,
+        name,
+        gems: gemsAmt,
+        vnd,
+        status: 'Chờ duyệt',
+        time: new Date().toLocaleString('vi-VN')
+      });
+      playTone('coin');
+      triggerHaptic();
+      showToast(`💸 Đã gửi lệnh rút ${vnd.toLocaleString('vi-VN')} VND (${gemsAmt} 💎) về ZaloPay!`);
+      persistState(true);
+      queueRender();
+    }
+
+    function renderWithdrawTab() {
+      const balEl = document.getElementById('wdGemsBalance');
+      if (balEl) balEl.textContent = state.gems.toLocaleString('vi-VN');
+      const vndBalEl = document.getElementById('wdVndBalance');
+      if (vndBalEl) vndBalEl.textContent = Math.floor(state.gems / 100).toLocaleString('vi-VN');
+      updateWithdrawPreview();
+
+      const histEl = document.getElementById('withdrawHistoryList');
+      if (histEl) {
+        const list = state.withdrawHistory || [];
+        if (list.length === 0) {
+          histEl.innerHTML = 'Chưa có giao dịch rút tiền nào.';
+        } else {
+          histEl.innerHTML = list.slice(0, 15).map(item => `
+            <div class="history-item">
+              <div>
+                <div style="font-weight:700; color:#f8fafc;">ZaloPay • ${item.phone} (${item.name})</div>
+                <div style="font-size:10.5px; color:#94a3b8;">${item.time} • -${item.gems.toLocaleString('vi-VN')} 💎</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:800; color:#fde047;">+${item.vnd.toLocaleString('vi-VN')} VND</div>
+                <div style="font-size:10px; color:#38bdf8;">${item.status}</div>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
     // Khởi chạy ngay lập tức (0ms)
     (function bootstrap() {
       document.body.setAttribute('data-theme', state.theme || 'gold');
@@ -2365,6 +2897,17 @@
           manualDig(e);
         });
       }
+      ensureDailyRaceDate();
+      try {
+        const tgParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('ref') || '';
+        if (tgParam && !state.claimedRefCode && tgParam.toUpperCase() !== getMyRefCode().toUpperCase()) {
+          state.claimedRefCode = tgParam.toUpperCase();
+          state.refCount = (state.refCount || 0) + 1;
+          state.gems += 500;
+          persistState(true);
+          showToast('🎁 Nhận +501 💎 từ liên kết mời bạn bè!');
+        }
+      } catch (e) {}
       renderAll();
     })();
   </script>
