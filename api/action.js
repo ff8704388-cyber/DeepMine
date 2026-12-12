@@ -129,12 +129,14 @@ export default async function handler(req, res) {
       const gemsAmount = Math.floor(Number(payload?.gemsAmount || 0));
       if (!/^[0-9]{9,11}$/.test(phone)) return res.status(400).json({ error: 'Số điện thoại ZaloPay không hợp lệ' });
       if (!accountName) return res.status(400).json({ error: 'Vui lòng nhập tên tài khoản ZaloPay' });
-      if (gemsAmount < 100 || gemsAmount % 100 !== 0) {
-        return res.status(400).json({ error: 'Số kim cương rút tối thiểu 100 KC và là bội số của 100 (100 KC = 1 VND)' });
+      if (gemsAmount < 250000 || gemsAmount % 50 !== 0) {
+        return res.status(400).json({ error: 'Rút tối thiểu 5.000 VND (250.000 KC) và là bội số của 50 KC (50 KC = 1 VND)' });
       }
       if (p.gems < gemsAmount) return res.status(400).json({ error: 'Không đủ Kim cương' });
 
-      const vndAmount = Math.floor(gemsAmount / 100);
+      const grossVnd = Math.floor(gemsAmount / 50);
+      const feeVnd = Math.round(grossVnd * 0.035);
+      const netVnd = grossVnd - feeVnd;
       await sql`
         CREATE TABLE IF NOT EXISTS withdrawals (
           id SERIAL PRIMARY KEY,
@@ -143,6 +145,8 @@ export default async function handler(req, res) {
           phone TEXT NOT NULL,
           account_name TEXT NOT NULL,
           gems_spent INTEGER NOT NULL,
+          gross_vnd INTEGER NOT NULL DEFAULT 0,
+          fee_vnd INTEGER NOT NULL DEFAULT 0,
           vnd_amount INTEGER NOT NULL,
           status TEXT NOT NULL DEFAULT 'pending',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -154,11 +158,11 @@ export default async function handler(req, res) {
       `;
       if (!updated) return res.status(400).json({ error: 'Không đủ Kim cương' });
       const [withdrawal] = await sql`
-        INSERT INTO withdrawals (telegram_id, method, phone, account_name, gems_spent, vnd_amount)
-        VALUES (${tid}, 'ZaloPay', ${phone}, ${accountName}, ${gemsAmount}, ${vndAmount})
+        INSERT INTO withdrawals (telegram_id, method, phone, account_name, gems_spent, gross_vnd, fee_vnd, vnd_amount)
+        VALUES (${tid}, 'ZaloPay', ${phone}, ${accountName}, ${gemsAmount}, ${grossVnd}, ${feeVnd}, ${netVnd})
         RETURNING *
       `;
-      return res.status(200).json({ player: updated, withdrawal });
+      return res.status(200).json({ player: updated, withdrawal, grossVnd, feeVnd, netVnd });
     }
 
     if (action === 'claim_referral') {
