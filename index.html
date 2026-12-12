@@ -1113,7 +1113,7 @@
       <section id="tab-upgrade" class="tab-page">
         <div>
           <h3 class="sec-title">⚡ Xưởng Nâng Cấp & Đầu Tư</h3>
-          <p class="sec-sub">Nâng cấp sức mạnh khoan và sử dụng Xu thừa thông minh</p>
+          <p class="sec-sub">Nâng cấp sức mạnh khoan (xem QC Monetag khi nâng cấp)</p>
         </div>
 
         <div class="group-label">🛠️ Nâng Cấp Cốt Lõi</div>
@@ -1218,7 +1218,8 @@
           <p style="font-size: 11.5px; color: #cbd5e1; margin-top: 5px; line-height: 1.4;">
             Chia sẻ liên kết mời bên dưới. Mỗi người bạn tham gia thành công bạn nhận ngay <strong>+500 💎</strong>!
           </p>
-          <div id="myRefLinkBox" class="ref-box">https://t.me/DeepMindMinerBot?startapp=ref_...</div>
+          <div style="font-size: 11px; color: #94a3b8; margin-top: 6px;">ID người chơi của bạn: <strong id="myPlayerIdTxt" style="color: #38bdf8;">...</strong></div>
+          <div id="myRefLinkBox" class="ref-box">https://t.me/DeepMindMinerBot?startapp=...</div>
           <div class="two-cols">
             <button class="btn btn-theme" onclick="copyInviteLink()">📋 Sao chép link</button>
             <button class="btn btn-gem" onclick="shareInviteLink()">✈️ Chia sẻ bạn</button>
@@ -1226,7 +1227,7 @@
           <div style="margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.08);">
             <div class="form-label" style="margin-bottom: 5px;">🎁 Nhập mã mời của bạn bè (Nhận +500 💎)</div>
             <div style="display: flex; gap: 6px;">
-              <input id="refInputCode" type="text" class="form-input" placeholder="Nhập mã mời (VD: DM888888)" style="padding: 8px 10px;" />
+              <input id="refInputCode" type="text" class="form-input" placeholder="Nhập ID người mời (VD: 123456789)" style="padding: 8px 10px;" />
               <button class="btn btn-dark" style="white-space: nowrap;" onclick="claimFriendReferral()">Nhận 500💎</button>
             </div>
           </div>
@@ -1255,7 +1256,7 @@
       <section id="tab-withdraw" class="tab-page">
         <div>
           <h3 class="sec-title">💸 Rút Tiền ZaloPay</h3>
-          <p class="sec-sub">Tỷ lệ quy đổi cố định: <strong>100 💎 = 1 VND</strong></p>
+          <p class="sec-sub">Quy đổi: <strong>50 💎 = 1 VND</strong> • Min rút: <strong>5.000 VND</strong> • Phí: <strong>3,5%</strong></p>
         </div>
 
         <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
@@ -1266,7 +1267,7 @@
             </div>
           </div>
           <div style="text-align: right;">
-            <div style="font-size: 11.5px; color: #94a3b8;">Quy đổi tối đa</div>
+            <div style="font-size: 11.5px; color: #94a3b8;">Quy đổi tối đa (50💎=1đ)</div>
             <div style="font-size: 16px; font-weight: 800; color: #fde047; margin-top: 2px;">
               <span id="wdVndBalance">0</span> VND
             </div>
@@ -1283,18 +1284,28 @@
             <input id="wdName" type="text" class="form-input" placeholder="Nhập họ tên chủ tài khoản" />
           </div>
           <div class="form-group">
-            <label class="form-label">💎 Số Kim Cương muốn rút (bội số 100)</label>
-            <input id="wdGemsInput" type="number" min="100" step="100" value="100" class="form-input" oninput="updateWithdrawPreview()" />
+            <label class="form-label">💎 Số Kim Cương muốn rút (Min 250.000 💎 = 5.000 VND)</label>
+            <input id="wdGemsInput" type="number" min="250000" step="50" value="250000" class="form-input" oninput="updateWithdrawPreview()" />
           </div>
           <div class="quick-pills">
-            <button class="quick-pill-btn" onclick="setWithdrawAmount(100)">100 💎</button>
-            <button class="quick-pill-btn" onclick="setWithdrawAmount(500)">500 💎</button>
-            <button class="quick-pill-btn" onclick="setWithdrawAmount(1000)">1.000 💎</button>
+            <button class="quick-pill-btn" onclick="setWithdrawAmount(250000)">5.000đ</button>
+            <button class="quick-pill-btn" onclick="setWithdrawAmount(500000)">10.000đ</button>
+            <button class="quick-pill-btn" onclick="setWithdrawAmount(1000000)">20.000đ</button>
             <button class="quick-pill-btn" onclick="setWithdrawAmount('max')">Tối đa</button>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; color: #fde047;">
-            <span>Số tiền nhận về ZaloPay:</span>
-            <span id="wdPreviewVnd">1 VND</span>
+          <div style="font-size: 12px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; padding: 8px; border-radius: 9px; background: rgba(9,13,23,0.6);">
+            <div style="display: flex; justify-content: space-between; color: #cbd5e1;">
+              <span>Quy đổi (50 💎 = 1 VND):</span>
+              <span id="wdGrossVnd">5.000 VND</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; color: #fb7185;">
+              <span>Phí rút (3,5%):</span>
+              <span id="wdFeeVnd">-175 VND</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: 800; color: #fde047; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 4px;">
+              <span>Thực nhận về ZaloPay:</span>
+              <span id="wdPreviewVnd">4.825 VND</span>
+            </div>
           </div>
           <button class="btn btn-theme" style="width: 100%; padding: 11px;" onclick="submitZaloPayWithdraw()">
             💸 Xác nhận rút về ZaloPay
@@ -2630,16 +2641,23 @@
 
     // ===== MỜI BẠN (+500 💎) =====
     function getMyRefCode() {
-      if (state.myRefCode) return state.myRefCode;
       const uid = getTelegramUserId();
-      state.myRefCode = uid ? 'DM' + uid : 'DM' + Math.floor(100000 + Math.random() * 900000);
+      if (uid) {
+        if (state.myRefCode !== uid) {
+          state.myRefCode = uid;
+          persistState(true);
+        }
+        return uid;
+      }
+      if (state.myRefCode && /^[0-9]+$/.test(state.myRefCode)) return state.myRefCode;
+      state.myRefCode = String(Math.floor(100000000 + Math.random() * 900000000));
       persistState(true);
       return state.myRefCode;
     }
 
     function getMyInviteLink() {
-      const code = getMyRefCode();
-      return `https://t.me/DeepMindMinerBot?startapp=${code}`;
+      const playerId = getMyRefCode();
+      return `https://t.me/DeepMindMinerBot?startapp=${playerId}`;
     }
 
     function copyInviteLink() {
@@ -2757,6 +2775,8 @@
 
     function renderEventsTab() {
       ensureDailyRaceDate();
+      const pidEl = document.getElementById('myPlayerIdTxt');
+      if (pidEl) pidEl.textContent = getMyRefCode();
       const refBox = document.getElementById('myRefLinkBox');
       if (refBox) refBox.textContent = getMyInviteLink();
       const refCountTxt = document.getElementById('refCountTxt');
@@ -2794,13 +2814,13 @@
       }
     }
 
-    // ===== RÚT TIỀN ZALOPAY (100 💎 = 1 VND) =====
+    // ===== RÚT TIỀN ZALOPAY (50 💎 = 1 VND, Min 5.000 VND, Phí 3,5%) =====
     function setWithdrawAmount(val) {
       const input = document.getElementById('wdGemsInput');
       if (!input) return;
       if (val === 'max') {
-        const maxMultiple = Math.floor(state.gems / 100) * 100;
-        input.value = Math.max(100, maxMultiple);
+        const maxMultiple = Math.floor(state.gems / 50) * 50;
+        input.value = Math.max(250000, maxMultiple);
       } else {
         input.value = val;
       }
@@ -2809,11 +2829,17 @@
 
     function updateWithdrawPreview() {
       const input = document.getElementById('wdGemsInput');
+      const grossEl = document.getElementById('wdGrossVnd');
+      const feeEl = document.getElementById('wdFeeVnd');
       const preview = document.getElementById('wdPreviewVnd');
       if (!input || !preview) return;
       const gemsAmt = Math.max(0, Math.floor(Number(input.value || 0)));
-      const vnd = Math.floor(gemsAmt / 100);
-      preview.textContent = `${vnd.toLocaleString('vi-VN')} VND`;
+      const grossVnd = Math.floor(gemsAmt / 50);
+      const feeVnd = Math.round(grossVnd * 0.035);
+      const netVnd = Math.max(0, grossVnd - feeVnd);
+      if (grossEl) grossEl.textContent = `${grossVnd.toLocaleString('vi-VN')} VND`;
+      if (feeEl) feeEl.textContent = `-${feeVnd.toLocaleString('vi-VN')} VND`;
+      preview.textContent = `${netVnd.toLocaleString('vi-VN')} VND`;
     }
 
     function submitZaloPayWithdraw() {
@@ -2829,8 +2855,8 @@
         showToast('⚠️ Vui lòng nhập tên tài khoản ZaloPay');
         return;
       }
-      if (gemsAmt < 100 || gemsAmt % 100 !== 0) {
-        showToast('⚠️ Rút tối thiểu 100 💎 và là bội số của 100 (100 💎 = 1 VND)');
+      if (gemsAmt < 250000 || gemsAmt % 50 !== 0) {
+        showToast('⚠️ Rút tối thiểu 5.000 VND (250.000 💎) và là bội số của 50 💎');
         return;
       }
       if (state.gems < gemsAmt) {
@@ -2838,7 +2864,9 @@
         return;
       }
 
-      const vnd = Math.floor(gemsAmt / 100);
+      const grossVnd = Math.floor(gemsAmt / 50);
+      const feeVnd = Math.round(grossVnd * 0.035);
+      const netVnd = grossVnd - feeVnd;
       state.gems -= gemsAmt;
       if (!Array.isArray(state.withdrawHistory)) state.withdrawHistory = [];
       state.withdrawHistory.unshift({
@@ -2846,13 +2874,15 @@
         phone,
         name,
         gems: gemsAmt,
-        vnd,
+        grossVnd,
+        feeVnd,
+        vnd: netVnd,
         status: 'Chờ duyệt',
         time: new Date().toLocaleString('vi-VN')
       });
       playTone('coin');
       triggerHaptic();
-      showToast(`💸 Đã gửi lệnh rút ${vnd.toLocaleString('vi-VN')} VND (${gemsAmt} 💎) về ZaloPay!`);
+      showToast(`💸 Đã gửi lệnh rút ${netVnd.toLocaleString('vi-VN')} VND (phí 3,5%) về ZaloPay!`);
       persistState(true);
       queueRender();
     }
@@ -2861,7 +2891,7 @@
       const balEl = document.getElementById('wdGemsBalance');
       if (balEl) balEl.textContent = state.gems.toLocaleString('vi-VN');
       const vndBalEl = document.getElementById('wdVndBalance');
-      if (vndBalEl) vndBalEl.textContent = Math.floor(state.gems / 100).toLocaleString('vi-VN');
+      if (vndBalEl) vndBalEl.textContent = Math.floor(state.gems / 50).toLocaleString('vi-VN');
       updateWithdrawPreview();
 
       const histEl = document.getElementById('withdrawHistoryList');
@@ -2905,7 +2935,7 @@
           state.refCount = (state.refCount || 0) + 1;
           state.gems += 500;
           persistState(true);
-          showToast('🎁 Nhận +501 💎 từ liên kết mời bạn bè!');
+          showToast('🎁 Nhận +500 💎 từ liên kết mời bạn bè!');
         }
       } catch (e) {}
       renderAll();
