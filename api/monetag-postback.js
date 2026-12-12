@@ -15,10 +15,10 @@ export default async function handler(req, res) {
 
     await sql`INSERT INTO ad_rewards (telegram_id, zone_id, ymid) VALUES (${tid}, ${String(zone_id || '12469060')}, ${String(ymid || '')})`;
     await sql`
-      UPDATE players SET gems = gems + 2, energy = LEAST(max_energy, energy + 5), gold = gold + 50, updated_at = NOW()
+      UPDATE players SET gems = gems + 20, energy = LEAST(max_energy, energy + 5), gold = gold + 50, updated_at = NOW()
       WHERE telegram_id = ${tid}
     `;
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, gems_added: 20 });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
